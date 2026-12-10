@@ -12,7 +12,44 @@ The spec and UI are in Serbian. Keep user-facing text in Serbian unless told oth
 
 ## Status
 
-The repo has no application code yet. When you add the first parts of the stack, update this file with the real folder layout and commands (install, run, test, lint, docker).
+Backend skeleton exists (see [`docs/PLAN.md`](docs/PLAN.md)): app factory, all models + initial
+migration, every route from [`docs/API.md`](docs/API.md) as a `501 NOT_IMPLEMENTED` stub,
+shared utils, Socket.IO auth and emit helpers, `flask seed`. The frontend is not initialized yet.
+API contract: `docs/API.md`; data model: `docs/MODEL.md`.
+
+Layout:
+
+```
+docker-compose.dev.yml   # dev-only Postgres + Redis
+backend/
+  run.py, wsgi.py        # entry points (import async_patch first: eventlet monkey patching)
+  async_patch.py
+  migrations/            # Alembic (Flask-Migrate)
+  app/
+    __init__.py          # create_app()
+    config.py            # everything from env vars
+    extensions.py        # db, migrate, jwt, cors, socketio, redis_client
+    cli.py               # flask seed
+    models/              # one file per owner, see CODEOWNERS
+    api/                 # blueprints, all under /api
+    services/            # business logic (routes stay thin)
+    workers/             # separate processes (email, report, storm)
+    sockets/             # connect handler + emit_to_user / emit_to_admins
+    utils/               # errors, auth (role_required), pagination, validation
+frontend/                # placeholder, to be created with Vite
+```
+
+Commands (from `backend/`, venv active):
+
+- install: `pip install -r requirements.txt`
+- services: `docker compose -f ../docker-compose.dev.yml up -d`
+- DB: `flask db upgrade`, `flask db migrate -m "..."`, `flask seed`
+- run: `python run.py` (dev) or `gunicorn -k eventlet -w 1 -b 0.0.0.0:5000 wsgi:app`
+- list routes: `flask routes`
+- tests / lint / docker: not set up yet
+
+Notes: `FLASK_APP=app:create_app`, so CLI commands skip eventlet. On Windows, eventlet needs
+`EVENTLET_NO_GREENDNS=yes` (set automatically by `async_patch.py`).
 
 ## Architecture (fixed by the spec)
 

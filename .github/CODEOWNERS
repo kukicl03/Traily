@@ -1,0 +1,52 @@
+# Default: the whole team
+*                                   @kukicl03 @roksandicm @milanmilosev1 @nemanjavuksa
+
+# Shared docs: everyone reviews contract changes
+/docs/                              @kukicl03 @roksandicm @milanmilosev1 @nemanjavuksa
+
+# Frontend
+/frontend/                          @nemanjavuksa
+
+# Backend shared infrastructure (Luka)
+/backend/app/__init__.py            @kukicl03
+/backend/app/config.py              @kukicl03
+/backend/app/extensions.py          @kukicl03
+/backend/app/cli.py                 @kukicl03
+/backend/app/utils/                 @kukicl03
+/backend/app/sockets/               @kukicl03
+/backend/requirements.txt           @kukicl03 @roksandicm @milanmilosev1
+/backend/.env.example               @kukicl03 @roksandicm @milanmilosev1
+/backend/migrations/                @kukicl03 @roksandicm @milanmilosev1
+/docker-compose*.yml                @kukicl03
+/backend/app/models/base.py         @kukicl03 @roksandicm @milanmilosev1
+/backend/app/models/enums.py        @kukicl03 @roksandicm @milanmilosev1
+
+# Luka: auth, users, admin, email
+/backend/app/models/user.py         @kukicl03
+/backend/app/api/auth.py            @kukicl03
+/backend/app/api/users.py           @kukicl03
+/backend/app/api/admin.py           @kukicl03
+/backend/app/services/email_service.py  @kukicl03
+/backend/app/services/image_service.py  @kukicl03
+/backend/app/workers/email_worker.py    @kukicl03
+
+# Marko: trails, ratings, favorites, comments, authors, reports, cache
+/backend/app/models/trail.py        @roksandicm
+/backend/app/models/trail_social.py @roksandicm
+/backend/app/api/trails.py          @roksandicm
+/backend/app/api/comments.py        @roksandicm
+/backend/app/api/authors.py         @roksandicm
+/backend/app/api/reports.py         @roksandicm
+/backend/app/services/cache_service.py  @roksandicm
+/backend/app/services/report_service.py @roksandicm
+/backend/app/workers/report_worker.py   @roksandicm
+
+# Milan: transits, following, weather, notifications, storm worker
+/backend/app/models/transit.py      @milanmilosev1
+/backend/app/models/notification.py @milanmilosev1
+/backend/app/api/transits.py        @milanmilosev1
+/backend/app/api/weather.py         @milanmilosev1
+/backend/app/api/notifications.py   @milanmilosev1
+/backend/app/services/weather_service.py      @milanmilosev1
+/backend/app/services/notification_service.py @milanmilosev1
+/backend/app/workers/storm_worker.py          @milanmilosev1

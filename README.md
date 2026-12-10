@@ -1,2 +1,55 @@
 # DRS-TIM2
-Projekat iz predmeta Dristribuirani Računarski Sistemi
+
+A platform for sharing mountain hiking trails, logging trail crossings and showing summit weather
+(university project for *Distribuirani računarski sistemi*). Full documentation is in [`docs/`](docs/):
+[spec](docs/SPEC.md), [API contract](docs/API.md), [data model](docs/MODEL.md), [setup plan](docs/PLAN.md).
+
+## Who owns what
+
+| Area | Owner |
+|---|---|
+| Auth, users, images, author role requests, admin users, email | 🟦 Luka (`@kukicl03`) |
+| Trails, mountain ranges, ratings, favorites, comments, authors, stats/PDF report, cache | 🟩 Marko (`@roksandicm`) |
+| Transits, following, weather + circuit breaker, notifications, storm worker | 🟧 Milan (`@milanmilosev1`) |
+| Frontend (React + Vite) | Nemanja (`@nemanjavuksa`) |
+
+See [`.github/CODEOWNERS`](.github/CODEOWNERS) for the exact files.
+
+## Running the backend (development)
+
+```bash
+docker compose -f docker-compose.dev.yml up -d   # Postgres 16 + Redis 7
+cd backend
+python -m venv venv
+source venv/bin/activate          # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env              # then set SECRET_KEY and JWT_SECRET_KEY
+flask db upgrade
+flask seed                        # admin (ADMIN_EMAIL / ADMIN_PASSWORD) + mountain ranges
+python run.py                     # http://localhost:5000/api/health
+```
+
+Production-style server: `gunicorn -k eventlet -w 1 -b 0.0.0.0:5000 wsgi:app`.
+
+Useful commands: `flask routes` (all routes), `flask db migrate -m "..."` (new migration).
+
+## Workers
+
+Each runs as its own process (commands will work once the owners implement them):
+
+| Worker | Command | Owner |
+|---|---|---|
+| Storm check | `python -m app.workers.storm_worker` | Milan |
+| Email | `python -m app.workers.email_worker` | Luka |
+| PDF report | `python -m app.workers.report_worker` | Marko |
+
+## Working rules
+
+- `main` always works. Work happens on `feature/<name>-<description>` branches (e.g.
+  `feature/milan-weather`) and is merged into `main` only through a PR with at least one review.
+- Migrations: `git pull` before `flask db migrate`; if two heads appear, run `flask db merge heads`.
+  Change someone else's table only after agreeing with its owner.
+- A route or JSON shape changes → first a PR to `docs/API.md`, and tell Nemanja.
+- Redis keys only from `docs/API.md`, section 10; a new key is added there first.
+- Server-side validation is required for every route (use `app/utils/validation.py`).
+- No secrets in code; everything comes from `.env` (never committed).
