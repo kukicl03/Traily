@@ -14,7 +14,8 @@ The spec and UI are in Serbian. Keep user-facing text in Serbian unless told oth
 
 Backend skeleton exists (see [`docs/PLAN.md`](docs/PLAN.md)): app factory, all models + initial
 migration, every route from [`docs/API.md`](docs/API.md) as a `501 NOT_IMPLEMENTED` stub,
-shared utils, Socket.IO auth and emit helpers, `flask seed`. The frontend is not initialized yet.
+shared utils, Socket.IO auth and emit helpers, `flask seed`, and an empty `repositories/`
+layer (docstrings only). Request flow: routes → services → repositories → models. The frontend is not initialized yet.
 API contract: `docs/API.md`; data model: `docs/MODEL.md`.
 
 Layout:
@@ -33,6 +34,7 @@ backend/
     models/              # one file per owner, see CODEOWNERS
     api/                 # blueprints, all under /api
     services/            # business logic (routes stay thin)
+    repositories/        # data access: all DB queries (services call these)
     workers/             # separate processes (email, report, storm)
     sockets/             # connect handler + emit_to_user / emit_to_admins
     utils/               # errors, auth (role_required), pagination, validation

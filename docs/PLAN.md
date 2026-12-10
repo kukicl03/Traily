@@ -80,6 +80,14 @@ drs-projekat/
         │   ├── report_service.py     # 🟩 empty
         │   ├── weather_service.py    # 🟧 empty
         │   └── notification_service.py  # 🟧 empty
+        ├── repositories/         # data access; services call these, routes never do
+        │   ├── __init__.py
+        │   ├── base.py               # shared rules (no commit, return Select for pagination)
+        │   ├── user_repository.py        # 🟦 empty, docstring only
+        │   ├── trail_repository.py       # 🟩 empty
+        │   ├── trail_social_repository.py  # 🟩 empty
+        │   ├── transit_repository.py     # 🟧 empty
+        │   └── notification_repository.py  # 🟧 empty
         ├── workers/              # separate processes
         │   ├── __init__.py
         │   ├── email_worker.py   # 🟦 empty
@@ -96,7 +104,7 @@ drs-projekat/
             └── validation.py     # small helpers: required, email, enum, number range
 ```
 
-The empty `services` and `workers` files contain only a docstring naming the owner and briefly describing what they must do (taken from the specification), with no code.
+The empty `services`, `repositories` and `workers` files contain only a docstring naming the owner and briefly describing what they must do (taken from the specification), with no code.
 
 ---
 
@@ -142,6 +150,8 @@ The empty `services` and `workers` files contain only a docstring naming the own
 /docker-compose*.yml                @kukicl03
 /backend/app/models/base.py         @kukicl03 @roksandicm @milanmilosev1
 /backend/app/models/enums.py        @kukicl03 @roksandicm @milanmilosev1
+/backend/app/repositories/__init__.py  @kukicl03 @roksandicm @milanmilosev1
+/backend/app/repositories/base.py      @kukicl03 @roksandicm @milanmilosev1
 
 # Luka: auth, users, admin, email
 /backend/app/models/user.py         @kukicl03
@@ -151,6 +161,7 @@ The empty `services` and `workers` files contain only a docstring naming the own
 /backend/app/services/email_service.py  @kukicl03
 /backend/app/services/image_service.py  @kukicl03
 /backend/app/workers/email_worker.py    @kukicl03
+/backend/app/repositories/user_repository.py @kukicl03
 
 # Marko: trails, ratings, favorites, comments, authors, reports, cache
 /backend/app/models/trail.py        @roksandicm
@@ -162,6 +173,8 @@ The empty `services` and `workers` files contain only a docstring naming the own
 /backend/app/services/cache_service.py  @roksandicm
 /backend/app/services/report_service.py @roksandicm
 /backend/app/workers/report_worker.py   @roksandicm
+/backend/app/repositories/trail_repository.py        @roksandicm
+/backend/app/repositories/trail_social_repository.py @roksandicm
 
 # Milan: transits, following, weather, notifications, storm worker
 /backend/app/models/transit.py      @milanmilosev1
@@ -172,6 +185,8 @@ The empty `services` and `workers` files contain only a docstring naming the own
 /backend/app/services/weather_service.py      @milanmilosev1
 /backend/app/services/notification_service.py @milanmilosev1
 /backend/app/workers/storm_worker.py          @milanmilosev1
+/backend/app/repositories/transit_repository.py      @milanmilosev1
+/backend/app/repositories/notification_repository.py @milanmilosev1
 ```
 
 **`.github/pull_request_template.md`**: what was done, which routes from API.md, whether there is a migration, how to test.

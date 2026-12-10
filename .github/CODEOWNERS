@@ -20,6 +20,8 @@
 /docker-compose*.yml                @kukicl03
 /backend/app/models/base.py         @kukicl03 @roksandicm @milanmilosev1
 /backend/app/models/enums.py        @kukicl03 @roksandicm @milanmilosev1
+/backend/app/repositories/__init__.py  @kukicl03 @roksandicm @milanmilosev1
+/backend/app/repositories/base.py      @kukicl03 @roksandicm @milanmilosev1
 
 # Luka: auth, users, admin, email
 /backend/app/models/user.py         @kukicl03
@@ -29,6 +31,7 @@
 /backend/app/services/email_service.py  @kukicl03
 /backend/app/services/image_service.py  @kukicl03
 /backend/app/workers/email_worker.py    @kukicl03
+/backend/app/repositories/user_repository.py @kukicl03
 
 # Marko: trails, ratings, favorites, comments, authors, reports, cache
 /backend/app/models/trail.py        @roksandicm
@@ -40,6 +43,8 @@
 /backend/app/services/cache_service.py  @roksandicm
 /backend/app/services/report_service.py @roksandicm
 /backend/app/workers/report_worker.py   @roksandicm
+/backend/app/repositories/trail_repository.py        @roksandicm
+/backend/app/repositories/trail_social_repository.py @roksandicm
 
 # Milan: transits, following, weather, notifications, storm worker
 /backend/app/models/transit.py      @milanmilosev1
@@ -50,3 +55,5 @@
 /backend/app/services/weather_service.py      @milanmilosev1
 /backend/app/services/notification_service.py @milanmilosev1
 /backend/app/workers/storm_worker.py          @milanmilosev1
+/backend/app/repositories/transit_repository.py      @milanmilosev1
+/backend/app/repositories/notification_repository.py @milanmilosev1
