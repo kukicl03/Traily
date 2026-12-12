@@ -231,3 +231,7 @@ dist/
 .idea/
 .vscode/
 .DS_Store
+
+# Postman files
+.postman/
+postman/
