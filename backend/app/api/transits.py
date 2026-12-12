@@ -5,8 +5,8 @@ Routes stay thin: validation, permissions and notifications live in services/tra
 from flask import Blueprint, request
 from flask_jwt_extended import current_user, jwt_required
 
+from app.services.trail_service import trail_service
 from app.services.transit_service import transit_service
-from app.utils.errors import not_implemented
 
 bp = Blueprint("transits", __name__)
 
@@ -70,9 +70,5 @@ def unfollow_trail(trail_id):
 @bp.get("/users/me/followed")
 @jwt_required()
 def my_followed():
-    """Response: paginated TrailListItem[].
-
-    Still a stub: needs the followed-trails query and TrailListItem serialization from
-    Marko's trail repository/service.
-    """
-    raise not_implemented()
+    """Response: paginated TrailListItem[] (query and serialization in trail_service)."""
+    return trail_service.list_followed(current_user)

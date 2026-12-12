@@ -1,6 +1,7 @@
 """Owner: Marko. Authors (API.md, section 6)."""
 from flask import Blueprint
 
+from app.services.trail_service import trail_service
 from app.utils.errors import not_implemented
 
 bp = Blueprint("authors", __name__)
@@ -19,5 +20,6 @@ def author_profile(author_id):
     """Response: AuthorProfile
     {author: UserSummary + country, joined_at, trails_count, average_rating,
      highest_peak: {trail_id, trail_name, highest_point_m} | null, trails: TrailListItem[]}.
+    `highest_peak` is the highest trail the author logged a transit on (SPEC 3.8).
     """
-    raise not_implemented()
+    return trail_service.author_profile(author_id)
