@@ -175,6 +175,34 @@ def test_create_transit_rejects_non_finite_distance(client, trail, user, auth_he
     assert db.session.query(Transit).count() == 0
 
 
+@pytest.mark.parametrize("field", ["distance_km", "duration_minutes"])
+def test_create_transit_rejects_huge_integer(client, trail, user, auth_headers, field):
+    body = {"date": _past(), "duration_minutes": "315", "distance_km": "14.2",
+            "weather": '"sunny"'}
+    body[field] = "9" * 400  # valid JSON, too large for a float
+    raw = "{" + ", ".join(f'"{k}": {v}' if k != "date" else f'"{k}": "{v}"'
+                          for k, v in body.items()) + "}"
+
+    response = client.post(
+        f"/api/trails/{trail.id}/transits",
+        headers={**auth_headers(user), "Content-Type": "application/json"}, data=raw)
+
+    assert response.status_code == 400
+    assert response.json["error"]["fields"] == {field: "Number is too large."}
+    assert db.session.query(Transit).count() == 0
+
+
+@pytest.mark.xfail(reason="App bug: duration_minutes has no upper bound in "
+                          "transit_service._validate, so an int that fits in a float but not in "
+                          "the Postgres INTEGER column (e.g. 10**12) fails on INSERT with a 500.")
+def test_create_transit_rejects_duration_out_of_db_range(client, trail, user, auth_headers):
+    response = client.post(f"/api/trails/{trail.id}/transits", headers=auth_headers(user),
+                           json=_body(duration_minutes=10 ** 12))
+
+    assert response.status_code == 400
+    assert set(response.json["error"]["fields"]) == {"duration_minutes"}
+
+
 def test_create_transit_missing_body_lists_every_required_field(client, trail, user,
                                                                 auth_headers):
     response = client.post(f"/api/trails/{trail.id}/transits", headers=auth_headers(user))
