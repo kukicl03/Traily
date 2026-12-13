@@ -33,6 +33,32 @@ Production-style server: `gunicorn -k eventlet -w 1 -b 0.0.0.0:5000 wsgi:app`.
 
 Useful commands: `flask routes` (all routes), `flask db migrate -m "..."` (new migration).
 
+## Testing
+
+```bash
+docker compose -f docker-compose.dev.yml up -d   # tests use the same Postgres + Redis
+cd backend
+pip install -r requirements-dev.txt
+pytest                                           # or: pytest --cov=app
+```
+
+Tests run against real PostgreSQL and Redis (never SQLite). The first run creates the test
+database and applies the Alembic migrations. Targets come from environment variables:
+
+| Variable | Default |
+|---|---|
+| `TEST_DATABASE_URL` | `postgresql+psycopg2://drs:drs@localhost:5432/drs_test` |
+| `TEST_REDIS_URL` | `redis://localhost:6379/15` |
+
+After every test all tables are truncated and the Redis DB is flushed, so a **safety guard**
+aborts the run unless the database name contains `test` and differs from `DATABASE_URL`, and
+the Redis DB index is not `0` and differs from `REDIS_URL`. The weather API is always mocked
+(`responses`), so tests never touch the network. Tests also run Socket.IO without a message
+queue, so emits are delivered in-process (in the app, `SOCKETIO_MESSAGE_QUEUE` unset or empty
+means "use `REDIS_URL`"; the queue can only be turned off in code, as the tests do). Fixtures (`client`, `user`, `author`, `admin`,
+`auth_headers`, `emitted`, `mocked_weather`, ...) are in `backend/tests/conftest.py` and the
+factories in `backend/tests/factories.py`. CI runs the suite on every PR that touches `backend/`.
+
 ## Workers
 
 Each runs as its own process (commands will work once the owners implement them):

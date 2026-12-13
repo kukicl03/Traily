@@ -22,7 +22,7 @@ def create_app(config_class=Config):
     socketio.init_app(
         app,
         cors_allowed_origins=client_url,
-        message_queue=app.config["REDIS_URL"],
+        message_queue=app.config["SOCKETIO_MESSAGE_QUEUE"],  # None only in tests (no queue)
         async_mode=app.config["SOCKETIO_ASYNC_MODE"],
     )
 

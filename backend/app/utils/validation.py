@@ -9,6 +9,7 @@
     image = v.string("image_url", required=False, max_len=500)
     v.raise_if_errors()   # -> 400 VALIDATION_ERROR with `fields`
 """
+import math
 import re
 from datetime import date as date_cls
 
@@ -75,6 +76,9 @@ class Validator:
             return None
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             self.error(name, "Must be a number.")
+            return None
+        if not math.isfinite(value):  # json.loads accepts NaN / Infinity
+            self.error(name, "Must be a finite number.")
             return None
         if integer and not float(value).is_integer():
             self.error(name, "Must be a whole number.")

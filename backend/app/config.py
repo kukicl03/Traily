@@ -37,6 +37,10 @@ class Config:
 
     # Socket.IO: "eventlet" (default, production) or "threading" (debugging without eventlet)
     SOCKETIO_ASYNC_MODE = os.getenv("SOCKETIO_ASYNC_MODE", "eventlet")
+    # Socket.IO message queue shared by all processes (workers emit through it).
+    # Unset or empty -> REDIS_URL (an empty value never disables the queue by accident).
+    # Only code can disable it (None), e.g. tests, so emits are delivered in-process.
+    SOCKETIO_MESSAGE_QUEUE = os.getenv("SOCKETIO_MESSAGE_QUEUE") or REDIS_URL
 
     # Client
     CLIENT_URL = os.getenv("CLIENT_URL", "http://localhost:5173")
