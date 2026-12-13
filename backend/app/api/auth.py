@@ -1,51 +1,33 @@
 """Owner: Luka. Authentication (API.md, section 3)."""
-from flask import Blueprint
-from flask_jwt_extended import jwt_required
+from flask import Blueprint, request
+from flask_jwt_extended import current_user, get_jwt, jwt_required
 
-from app.utils.errors import not_implemented
+from app.services import auth_service
+from app.utils.auth import issue_token
 
 bp = Blueprint("auth", __name__)
 
 
 @bp.post("/auth/register")
 def register():
-    """Register a new user (role = hiker).
-
-    Body: {first_name, last_name, email, password, birth_date, gender, country, street, street_number}
-    Response: 201 User. 409 CONFLICT if the email is taken.
-    Password: at least 8 characters, at least one letter and one digit. Store only the hash.
-    Email is stored lowercase. Validate on the server (utils/validation.py).
-    """
-    raise not_implemented()
+    user = auth_service.register(request.get_json(silent=True))
+    return user.to_dict(), 201
 
 
 @bp.post("/auth/login")
 def login():
-    """Log in.
-
-    Body: {email, password}
-    Response: 200 {access_token, user: User}
-    Errors:
-      - 401 INVALID_CREDENTIALS, "fields": {} + "remaining_attempts" inside error
-      - 423 ACCOUNT_LOCKED + "retry_after_seconds" inside error
-    Spec: 3 failed logins -> temporary lock via Redis keys `login:fail:<email>` and
-    `login:lock:<email>` (TTL = LOGIN_LOCK_SECONDS).
-    """
-    raise not_implemented()
+    user = auth_service.login(request.get_json(silent=True))
+    return {"access_token": issue_token(user), "user": user.to_dict()}
 
 
 @bp.post("/auth/logout")
 @jwt_required()
 def logout():
-    """Log out. Response: 204.
-
-    Puts the token's jti into the Redis blocklist `jwt:blocklist:<jti>` until the token expires.
-    """
-    raise not_implemented()
+    auth_service.logout(get_jwt())
+    return "", 204
 
 
 @bp.get("/auth/me")
 @jwt_required()
 def me():
-    """Response: 200 User (the logged-in user)."""
-    raise not_implemented()
+    return current_user.to_dict()
