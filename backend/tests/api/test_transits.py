@@ -192,15 +192,45 @@ def test_create_transit_rejects_huge_integer(client, trail, user, auth_headers, 
     assert db.session.query(Transit).count() == 0
 
 
-@pytest.mark.xfail(reason="App bug: duration_minutes has no upper bound in "
-                          "transit_service._validate, so an int that fits in a float but not in "
-                          "the Postgres INTEGER column (e.g. 10**12) fails on INSERT with a 500.")
-def test_create_transit_rejects_duration_out_of_db_range(client, trail, user, auth_headers):
+def test_create_transit_rejects_duration_out_of_db_range(app, client, trail, user,
+                                                         auth_headers):
+    # Fits in a float but not in the Postgres INTEGER column: must be a 400, not a 500.
     response = client.post(f"/api/trails/{trail.id}/transits", headers=auth_headers(user),
                            json=_body(duration_minutes=10 ** 12))
 
+    max_min = app.config["TRANSIT_MAX_DURATION_MIN"]
+    assert response.status_code == 400
+    assert response.json["error"]["fields"] == {"duration_minutes": f"Must be at most {max_min}."}
+    assert db.session.query(Transit).count() == 0
+
+
+def test_create_transit_duration_upper_bound(app, client, trail, user, auth_headers, emitted):
+    max_min = app.config["TRANSIT_MAX_DURATION_MIN"]
+    url = f"/api/trails/{trail.id}/transits"
+
+    at_max = client.post(url, headers=auth_headers(user), json=_body(duration_minutes=max_min))
+    over = client.post(url, headers=auth_headers(user), json=_body(duration_minutes=max_min + 1))
+
+    assert at_max.status_code == 201
+    assert at_max.json["duration_minutes"] == max_min
+    assert over.status_code == 400
+    assert over.json["error"]["fields"] == {"duration_minutes": f"Must be at most {max_min}."}
+    assert db.session.query(Transit).count() == 1
+
+
+def test_update_transit_duration_upper_bound(app, client, db_session, trail, user,
+                                             auth_headers):
+    transit = make_transit(trail, user)
+    db_session.commit()
+    max_min = app.config["TRANSIT_MAX_DURATION_MIN"]
+
+    response = client.put(f"/api/transits/{transit.id}", headers=auth_headers(user),
+                          json=_body(duration_minutes=max_min + 1))
+
     assert response.status_code == 400
     assert set(response.json["error"]["fields"]) == {"duration_minutes"}
+    db_session.expire_all()
+    assert db.session.get(Transit, transit.id).duration_minutes == 300
 
 
 def test_create_transit_missing_body_lists_every_required_field(client, trail, user,

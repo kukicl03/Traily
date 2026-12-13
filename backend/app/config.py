@@ -71,6 +71,10 @@ class Config:
     BREAKER_FAILURE_THRESHOLD = _int("BREAKER_FAILURE_THRESHOLD", 5)
     BREAKER_OPEN_SECONDS = _int("BREAKER_OPEN_SECONDS", 60)
 
+    # Transits: upper bound for duration_minutes (default one week). The spec sets no limit;
+    # this keeps values sane and inside the Postgres INTEGER column.
+    TRANSIT_MAX_DURATION_MIN = _int("TRANSIT_MAX_DURATION_MIN", 10080)
+
     # Storm worker
     STORM_CHECK_INTERVAL_SECONDS = _int("STORM_CHECK_INTERVAL_SECONDS", 1800)
     STORM_WIND_KMH = _float("STORM_WIND_KMH", 60)

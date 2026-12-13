@@ -50,6 +50,8 @@ class TestConfig(Config):
     BREAKER_FAILURE_THRESHOLD = 3
     BREAKER_OPEN_SECONDS = 60
 
+    TRANSIT_MAX_DURATION_MIN = 10080
+
 
 # --- safety guard -------------------------------------------------------------------------
 

@@ -2,6 +2,7 @@
 
 Rules enforced here (not in routes, not in repositories):
 - input validation: `date` not in the future, `duration_minutes` and `distance_km` > 0,
+  `duration_minutes` at most TRANSIT_MAX_DURATION_MIN (config, default one week),
   `weather` from WeatherCondition, optional `image_url`;
 - only the owner of a transit may edit or delete it (403 otherwise);
 - a new transit notifies every follower of the trail except its own author: the
@@ -10,6 +11,8 @@ Rules enforced here (not in routes, not in repositories):
 
 Every method that writes commits once at the end (repositories never commit).
 """
+from flask import current_app
+
 from app.extensions import db
 from app.models.enums import NotificationType, WeatherCondition
 from app.repositories.transit_repository import TransitRepository
@@ -52,8 +55,9 @@ class TransitService:
         v = Validator(data)
         fields = {
             "date": v.date("date", not_future=True),
-            "duration_minutes": v.number("duration_minutes", integer=True, min_value=0,
-                                         min_exclusive=True),
+            "duration_minutes": v.number(
+                "duration_minutes", integer=True, min_value=0, min_exclusive=True,
+                max_value=current_app.config["TRANSIT_MAX_DURATION_MIN"]),
             "distance_km": v.number("distance_km", min_value=0, min_exclusive=True),
             "weather": v.enum("weather", WeatherCondition),
             "image_url": v.string("image_url", required=False, max_len=IMAGE_URL_MAX_LEN),
