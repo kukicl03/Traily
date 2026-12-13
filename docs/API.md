@@ -288,7 +288,8 @@ AuthorProfile:
 | POST | `/notifications/{id}/read` | logged in | → `204` |
 | POST | `/notifications/read-all` | logged in | → `204` |
 
-A transit's `date` must not be in the future.
+A transit's `date` must not be in the future. `duration_minutes` must be > 0 and at most
+`TRANSIT_MAX_DURATION_MIN` (server config, default 10080 = one week); `distance_km` must be > 0.
 
 ---
 

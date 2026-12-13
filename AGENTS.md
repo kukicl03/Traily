@@ -38,6 +38,7 @@ backend/
     workers/             # separate processes (email, report, storm)
     sockets/             # connect handler + emit_to_user / emit_to_admins
     utils/               # errors, auth (role_required), pagination, validation
+  tests/                 # pytest: conftest.py (fixtures), factories.py, unit/, api/
 frontend/                # placeholder, to be created with Vite
 ```
 
@@ -48,7 +49,9 @@ Commands (from `backend/`, venv active):
 - DB: `flask db upgrade`, `flask db migrate -m "..."`, `flask seed`
 - run: `python run.py` (dev) or `gunicorn -k eventlet -w 1 -b 0.0.0.0:5000 wsgi:app`
 - list routes: `flask routes`
-- tests / lint / docker: not set up yet
+- tests: `pip install -r requirements-dev.txt`, then `pytest` (needs the dev compose running;
+  uses the `drs_test` database and Redis DB 15, see "Testing" in `README.md`)
+- lint / docker: not set up yet
 
 Notes: `FLASK_APP=app:create_app`, so CLI commands skip eventlet. On Windows, eventlet needs
 `EVENTLET_NO_GREENDNS=yes` (set automatically by `async_patch.py`).
@@ -79,6 +82,8 @@ The app must be runnable **across multiple machines** (graded), so never hardcod
 - CORS allows only the client URL.
 - Python work happens in a virtual environment (venv/pipenv).
 - Store images outside the container filesystem (e.g. Cloudinary or the DB), not on local disk.
+- New features come with tests (`backend/tests/`). Tests use PostgreSQL and Redis only
+  (separate test DB / Redis index), never SQLite or a fake database.
 
 ## Roles and permissions
 

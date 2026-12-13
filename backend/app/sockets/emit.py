@@ -27,7 +27,9 @@ def _get_socketio():
     if _external is None:
         from app.config import Config
 
-        _external = SocketIO(message_queue=os.getenv("REDIS_URL", Config.REDIS_URL))
+        # Same queue as create_app(): SOCKETIO_MESSAGE_QUEUE, empty/unset -> REDIS_URL.
+        queue = os.getenv("SOCKETIO_MESSAGE_QUEUE") or Config.SOCKETIO_MESSAGE_QUEUE
+        _external = SocketIO(message_queue=queue)
     return _external
 
 

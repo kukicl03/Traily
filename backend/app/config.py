@@ -37,6 +37,10 @@ class Config:
 
     # Socket.IO: "eventlet" (default, production) or "threading" (debugging without eventlet)
     SOCKETIO_ASYNC_MODE = os.getenv("SOCKETIO_ASYNC_MODE", "eventlet")
+    # Socket.IO message queue shared by all processes (workers emit through it).
+    # Unset or empty -> REDIS_URL (an empty value never disables the queue by accident).
+    # Only code can disable it (None), e.g. tests, so emits are delivered in-process.
+    SOCKETIO_MESSAGE_QUEUE = os.getenv("SOCKETIO_MESSAGE_QUEUE") or REDIS_URL
 
     # Client
     CLIENT_URL = os.getenv("CLIENT_URL", "http://localhost:5173")
@@ -66,6 +70,10 @@ class Config:
     # Circuit breaker
     BREAKER_FAILURE_THRESHOLD = _int("BREAKER_FAILURE_THRESHOLD", 5)
     BREAKER_OPEN_SECONDS = _int("BREAKER_OPEN_SECONDS", 60)
+
+    # Transits: upper bound for duration_minutes (default one week). The spec sets no limit;
+    # this keeps values sane and inside the Postgres INTEGER column.
+    TRANSIT_MAX_DURATION_MIN = _int("TRANSIT_MAX_DURATION_MIN", 10080)
 
     # Storm worker
     STORM_CHECK_INTERVAL_SECONDS = _int("STORM_CHECK_INTERVAL_SECONDS", 1800)

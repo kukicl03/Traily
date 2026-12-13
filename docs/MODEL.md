@@ -165,7 +165,7 @@ Transit log (completed hikes).
 | trail_id | FK → trails.id | no | CASCADE, index |
 | user_id | FK → users.id | no | CASCADE, index |
 | date | DATE | no | not in the future (checked by the route) |
-| duration_minutes | INTEGER | no | > 0, the frontend collects hours + minutes |
+| duration_minutes | INTEGER | no | > 0 and ≤ `TRANSIT_MAX_DURATION_MIN` (default 10080, checked by the route), the frontend collects hours + minutes |
 | distance_km | FLOAT | no | > 0 |
 | weather | enum `WeatherCondition` | no | |
 | image_url | VARCHAR(500) | yes | |

@@ -9,6 +9,7 @@
     image = v.string("image_url", required=False, max_len=500)
     v.raise_if_errors()   # -> 400 VALIDATION_ERROR with `fields`
 """
+import math
 import re
 from datetime import date as date_cls
 
@@ -76,9 +77,21 @@ class Validator:
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             self.error(name, "Must be a number.")
             return None
-        if integer and not float(value).is_integer():
-            self.error(name, "Must be a whole number.")
-            return None
+        if isinstance(value, float):
+            if not math.isfinite(value):  # json.loads accepts NaN / Infinity
+                self.error(name, "Must be a finite number.")
+                return None
+            if integer and not value.is_integer():
+                self.error(name, "Must be a whole number.")
+                return None
+        else:
+            # Python ints are unbounded (e.g. a 400-digit JSON number); reject ones that do
+            # not even fit in a float instead of failing later with OverflowError.
+            try:
+                float(value)
+            except OverflowError:
+                self.error(name, "Number is too large.")
+                return None
         if min_value is not None and (value <= min_value if min_exclusive else value < min_value):
             self.error(name, f"Must be {'greater than' if min_exclusive else 'at least'} {min_value}.")
         if max_value is not None and value > max_value:
