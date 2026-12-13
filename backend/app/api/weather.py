@@ -1,7 +1,10 @@
-"""Owner: Milan. Summit weather (API.md, section 7)."""
+"""Owner: Milan. Summit weather (API.md, section 7).
+
+Routes stay thin: cache, circuit breaker and the API call live in services/weather_service.py.
+"""
 from flask import Blueprint
 
-from app.utils.errors import not_implemented
+from app.services import weather_service
 
 bp = Blueprint("weather", __name__)
 
@@ -14,4 +17,4 @@ def trail_weather(trail_id):
     a request timeout and the circuit breaker (spec §3.6.2). Weather failures must never
     break the trail page.
     """
-    raise not_implemented()
+    return weather_service.get_trail_weather(trail_id)
