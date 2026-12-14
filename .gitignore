@@ -235,3 +235,7 @@ dist/
 # Postman files
 .postman/
 postman/
+# Playwright CLI output (may contain credentials)
+.playwright-cli/
+# Frontend source folder, not a Python build lib/
+!frontend/src/lib/
