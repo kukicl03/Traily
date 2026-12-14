@@ -1,8 +1,9 @@
 """Owner: Luka. Own profile, image upload, author role requests (API.md, section 4)."""
-from flask import Blueprint
-from flask_jwt_extended import jwt_required
+from flask import Blueprint, request
+from flask_jwt_extended import current_user, jwt_required
 
 from app.models.enums import Role
+from app.services import profile_service
 from app.utils.auth import role_required
 from app.utils.errors import not_implemented
 
@@ -13,7 +14,7 @@ bp = Blueprint("users", __name__)
 @jwt_required()
 def get_me():
     """Response: User."""
-    raise not_implemented()
+    return current_user.to_dict()
 
 
 @bp.put("/users/me")
@@ -24,14 +25,16 @@ def update_me():
     Body: same fields as register (without `password`) + `profile_image_url`.
     Response: User.
     """
-    raise not_implemented()
+    user = profile_service.update_profile(current_user, request.get_json(silent=True))
+    return user.to_dict()
 
 
 @bp.put("/users/me/password")
 @jwt_required()
 def change_password():
     """Body: {current_password, new_password}. Response: 204."""
-    raise not_implemented()
+    profile_service.change_password(current_user, request.get_json(silent=True))
+    return "", 204
 
 
 @bp.post("/uploads/images")
