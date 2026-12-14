@@ -4,49 +4,25 @@ from flask import current_app
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from app.extensions import redis_client
-from app.models.enums import Gender, Role
+from app.models.enums import Role
 from app.repositories import user_repository
 from app.utils.auth import BLOCKLIST_KEY
 from app.utils.errors import ApiError, conflict
+from app.utils.user_validation import (enforce_password_policy, profile_fields, read_password,
+                                       reject_null_characters)
 from app.utils.validation import Validator
-
-
-def _credentials(v):
-    for name, value in v.data.items():
-        if isinstance(value, str) and "\x00" in value:
-            v.error(name, "Nedozvoljen znak.")
-    email = v.email("email")
-    # Password whitespace is significant, unlike other form fields.
-    password = v.data.get("password")
-    if not isinstance(password, str) or not password:
-        v.error("password", "Unesite lozinku.")
-    return email, password
 
 
 def register(data):
     v = Validator(data)
-    email, password = _credentials(v)
-    if isinstance(password, str) and (
-        len(password) < 8 or not any(c.isalpha() for c in password)
-        or not any(c.isdigit() for c in password)
-    ):
-        v.error("password", "Lozinka mora imati najmanje 8 znakova, slovo i cifru.")
-
-    fields = {
-        "first_name": v.string("first_name", max_len=80),
-        "last_name": v.string("last_name", max_len=80),
-        "gender": v.enum("gender", Gender),
-        "country": v.string("country", max_len=80),
-        "street": v.string("street", max_len=120),
-        "street_number": v.string("street_number", max_len=20),
-    }
-    birth_date = v.date("birth_date", not_future=True)
-    if birth_date and birth_date.isoformat() != v.data["birth_date"]:
-        v.error("birth_date", "Koristite format YYYY-MM-DD.")
+    reject_null_characters(v)
+    password = read_password(v, "password")
+    enforce_password_policy(v, "password", password)
+    fields = profile_fields(v)
     v.raise_if_errors()
 
     user = user_repository.create_user(
-        **fields, birth_date=birth_date, email=email, role=Role.HIKER,
+        **fields, role=Role.HIKER,
         password_hash=generate_password_hash(password),
     )
     if user is None:
@@ -82,7 +58,9 @@ def _locked(seconds):
 
 def login(data):
     v = Validator(data)
-    email, password = _credentials(v)
+    reject_null_characters(v)
+    email = v.email("email")
+    password = read_password(v, "password")
     v.raise_if_errors()
     lock_key = f"login:lock:{email}"
     ttl = redis_client.ttl(lock_key)
