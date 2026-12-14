@@ -1,0 +1,147 @@
+@import "tailwindcss";
+
+/* Design tokens from frontend/DESIGN.md ("Outdoor Editorial"). Defaults are cleared so only approved
+   values exist: change DESIGN.md first, then this block. The role names (bg, surface, primary, field)
+   alias the palette names (paper, stone, forest, moss). */
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-paper: #f3f0e7;
+  --color-stone: #e4e2d5;
+  --color-forest: #213b2c;
+  --color-forest-deep: #182c20;
+  --color-moss: #798467;
+  --color-lime: #d1e478;
+  --color-bg: #f3f0e7;
+  --color-surface: #e4e2d5;
+  --color-ink: #20241f;
+  --color-ink-muted: #535a4e;
+  --color-line: #d2cfc1;
+  --color-field: #798467;
+  --color-primary: #213b2c;
+  --color-primary-hover: #182c20;
+  --color-sky: #2f5f7a;
+  --color-sky-bg: #dfe5e0;
+  --color-danger: #a3301f;
+  --color-warning: #7a5200;
+  --color-warning-bg: #f4e6c2;
+  --color-success: #2e5a3c;
+  --color-success-bg: #dfe6cf;
+
+  --font-*: initial;
+  --font-sans: "Manrope Variable", system-ui, sans-serif;
+  --font-serif: "Fraunces Variable", Georgia, serif;
+
+  --text-*: initial;
+  --text-caption: 13px;
+  --text-caption--line-height: 1.45;
+  --text-body: 16px;
+  --text-body--line-height: 1.6;
+  --text-lead: 19px;
+  --text-lead--line-height: 1.5;
+  --text-h3: 26px;
+  --text-h3--line-height: 1.18;
+  --text-h2: 52px;
+  --text-h2--line-height: 1.02;
+  --text-h1: 104px;
+  --text-h1--line-height: 0.94;
+
+  --radius-*: initial;
+  --radius-tag: 2px;
+  --radius-ui: 4px;
+  --radius-pill: 999px;
+
+  --breakpoint-*: initial;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1440px;
+
+  --shadow-*: initial;
+  --shadow-float: 0 16px 40px rgb(32 36 31 / 0.18);
+
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    background: var(--color-bg);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    scroll-padding-top: 88px;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: rgb(33 59 44 / 0.15);
+  }
+  body {
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+  ::selection {
+    background: var(--color-lime);
+    color: var(--color-ink);
+  }
+  p {
+    text-wrap: pretty;
+  }
+}
+
+@layer components {
+  .wrap {
+    width: 100%;
+    max-width: calc(1240px + 48px);
+    margin-inline: auto;
+    padding-inline: 16px;
+  }
+  @media (min-width: 768px) {
+    .wrap {
+      padding-inline: 24px;
+    }
+  }
+  /* Fraunces at display sizes: high optical size, slightly tightened. */
+  .display {
+    font-family: var(--font-serif);
+    font-optical-sizing: auto;
+    font-weight: 400;
+    letter-spacing: -0.025em;
+  }
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* The single entrance on the home hero (DESIGN.md, Motion). */
+@keyframes hero-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.hero-enter {
+  animation: hero-enter 700ms var(--ease-out) both;
+}
+.hero-enter-late {
+  animation: hero-enter 700ms var(--ease-out) 120ms both;
+}

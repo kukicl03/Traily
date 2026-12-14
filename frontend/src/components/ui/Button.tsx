@@ -1,0 +1,55 @@
+import type { ComponentProps, ReactNode } from 'react'
+
+type Variant = 'primary' | 'secondary' | 'tertiary' | 'inverse' | 'lime' | 'ghost-paper'
+
+const base =
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-pill px-5 text-body font-semibold whitespace-nowrap ' +
+  'transition-[background-color,border-color,color,transform] duration-150 ease-out active:translate-y-px ' +
+  'disabled:cursor-not-allowed disabled:opacity-60'
+
+const variants: Record<Variant, string> = {
+  primary: 'bg-forest text-paper hover:bg-forest-deep',
+  secondary: 'border border-forest/40 bg-transparent text-forest hover:border-forest hover:bg-stone/60',
+  tertiary: 'px-2 text-forest underline decoration-transparent underline-offset-4 hover:decoration-current',
+  inverse: 'bg-paper text-forest hover:bg-stone',
+  lime: 'bg-lime text-forest hover:bg-[#c3d76a]',
+  'ghost-paper': 'border border-paper/40 text-paper hover:border-paper hover:bg-paper/10',
+}
+
+interface CommonProps {
+  variant?: Variant
+  icon?: ReactNode
+  children: ReactNode
+  className?: string
+}
+
+export function Button({
+  variant = 'secondary',
+  icon,
+  children,
+  className = '',
+  type = 'button',
+  ...rest
+}: CommonProps & ComponentProps<'button'>) {
+  return (
+    <button type={type} className={`${base} ${variants[variant]} ${className}`} {...rest}>
+      {icon}
+      {children}
+    </button>
+  )
+}
+
+export function ButtonLink({
+  variant = 'secondary',
+  icon,
+  children,
+  className = '',
+  ...rest
+}: CommonProps & ComponentProps<'a'>) {
+  return (
+    <a className={`${base} ${variants[variant]} ${className}`} {...rest}>
+      {icon}
+      {children}
+    </a>
+  )
+}
