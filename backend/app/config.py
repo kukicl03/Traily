@@ -22,7 +22,7 @@ def _bool(name, default="false"):
 class Config:
     # Flask
     SECRET_KEY = os.getenv("SECRET_KEY")
-    MAX_CONTENT_LENGTH = 5 * 1024 * 1024  # 5 MB uploads
+    MAX_CONTENT_LENGTH = 5 * 1024 * 1024
 
     # Database
     SQLALCHEMY_DATABASE_URI = os.getenv("DATABASE_URL")
@@ -59,7 +59,6 @@ class Config:
 
     # Images
     CLOUDINARY_URL = os.getenv("CLOUDINARY_URL", "")
-    UPLOAD_DIR = os.getenv("UPLOAD_DIR", "uploads")
 
     # Weather
     WEATHER_API_URL = os.getenv("WEATHER_API_URL", "https://api.open-meteo.com/v1/forecast")

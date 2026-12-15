@@ -33,6 +33,10 @@ Production-style server: `gunicorn -k eventlet -w 1 -b 0.0.0.0:5000 wsgi:app`.
 
 Useful commands: `flask routes` (all routes), `flask db migrate -m "..."` (new migration).
 
+For image uploads, set `CLOUDINARY_URL` in the backend environment as
+`cloudinary://<api_key>:<api_secret>@<cloud_name>`. `POST /api/uploads/images` returns a URL
+that the client can pass to `PUT /api/users/me` as `profile_image_url`.
+
 ## Testing
 
 ```bash
