@@ -17,7 +17,7 @@ import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { Weather, WeatherDay } from '../../types/api'
 import { weatherCodeLabel } from '../../i18n/labels'
-import { formatDay, formatDecimal, formatInt, formatMoment, formatTime } from '../../lib/format'
+import { formatDay, formatDecimal, formatInt, formatMoment, formatTime, joinWords } from '../../lib/format'
 import { WeatherWarning } from './WeatherWarning'
 import { STRONG_WIND_KMH, severeDays } from './severeWeather'
 
@@ -232,17 +232,25 @@ export function WeatherPanel({ weather, highestPointM, variant = 'band', unavail
   )
 }
 
+/** One note per kind, so two windy days do not look like two warnings. */
 function SevereNotes({ daily }: { daily: WeatherDay[] }) {
-  const notes = severeDays(daily)
-  if (notes.length === 0) return null
+  const days = severeDays(daily)
+  if (days.length === 0) return null
+  const kinds = [...new Set(days.map(({ kind }) => kind))]
   return (
     <div className="flex flex-col gap-2 px-5 pb-5 md:px-6">
-      {notes.map(({ kind, day, reading }) => (
-        <WeatherWarning key={`${kind}-${day.date}`} kind={kind}>
-          Prognoza za {formatDay(day.date)}
-          {reading && ` ${reading}.`}
-        </WeatherWarning>
-      ))}
+      {kinds.map((kind) => {
+        const own = days.filter((d) => d.kind === kind)
+        const whole = (words: string) => words.replaceAll(' ', '\u00a0') // a date or a figure stays on one line
+        const text = joinWords(
+          own.map(({ day, reading }) => whole(formatDay(day.date).replace(',', '')) + (reading ? ` (${whole(reading)})` : '')),
+        )
+        return (
+          <WeatherWarning key={kind} kind={kind}>
+            Prognoza za {text.endsWith('.') ? text : `${text}.`}
+          </WeatherWarning>
+        )
+      })}
     </div>
   )
 }

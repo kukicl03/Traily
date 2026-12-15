@@ -12,7 +12,7 @@ import { LoadingRegion, Skeleton, SkeletonText } from '../components/feedback/Sk
 import { ButtonLinkTo } from '../components/ui/Button'
 import { roleLabel } from '../i18n/labels'
 import type { Role } from '../types/api'
-import { hasRole } from './permissions'
+import { can, hasRole } from './permissions'
 import { loginUrl, safeNext } from './redirect'
 import { useAuth } from './useAuth'
 
@@ -58,18 +58,19 @@ export function RequireRole({ roles }: { roles: readonly Role[] }) {
   const { blocked, user } = useAuthGate()
   if (blocked) return blocked
   if (!hasRole(user, roles)) {
-    const allowed = [...new Set<Role>([...roles, 'admin'])].map((r) => roleLabel[r].toLowerCase()).join(', ')
+    const forAuthors = roles.includes('author')
+    const canApply = forAuthors && can.requestAuthorRole(user!)
     return (
       <PageMessage
-        kicker="403"
         title="Nemate pristup ovoj stranici"
         action={
-          <ButtonLinkTo to={paths.home} variant="primary">
-            Nazad na početnu
+          <ButtonLinkTo to={canApply ? paths.becomeAuthor : paths.home} variant="primary">
+            {canApply ? 'Postani autor' : 'Nazad na početnu'}
           </ButtonLinkTo>
         }
       >
-        Stranica je dostupna samo za uloge: {allowed}. Vaša uloga je {roleLabel[user!.role].toLowerCase()}.
+        Ova stranica je za {forAuthors ? 'autore staza' : 'administratore'}. Prijavljeni ste kao{' '}
+        {roleLabel[user!.role].toLowerCase()}.{canApply && ' Ulogu autora možete da zatražite.'}
       </PageMessage>
     )
   }

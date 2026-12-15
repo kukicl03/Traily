@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from 'react'
+import type { ComponentProps, MouseEvent, ReactNode } from 'react'
 import { Link } from 'react-router'
 
 type Variant = 'primary' | 'secondary' | 'tertiary' | 'inverse' | 'lime' | 'ghost-paper'
@@ -24,6 +24,14 @@ interface CommonProps {
   className?: string
 }
 
+/**
+ * In a form, pressing the button would first blur the field. The field then shows its error, the
+ * button moves down and the click is lost. Keyboard use is not affected.
+ */
+const keepFieldFocus = (e: MouseEvent<HTMLButtonElement>) => {
+  if (e.currentTarget.form) e.preventDefault()
+}
+
 export function Button({
   variant = 'secondary',
   icon,
@@ -33,7 +41,7 @@ export function Button({
   ...rest
 }: CommonProps & ComponentProps<'button'>) {
   return (
-    <button type={type} className={`${base} ${variants[variant]} ${className}`} {...rest}>
+    <button type={type} className={`${base} ${variants[variant]} ${className}`} onMouseDown={keepFieldFocus} {...rest}>
       {icon}
       {children}
     </button>

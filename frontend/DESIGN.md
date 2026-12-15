@@ -228,7 +228,7 @@ copying it.
 | `TrailCard`, `TrailCardCompact`, `TrailRow`, `TrailMedia`, `RatingInline` | `trail/TrailCard.tsx` | trail listings |
 | `TrailStats` | `trail/TrailStats.tsx` | the four figures, `compact` / `medium` (beside a side column, trail page) / `large`, `paper` / `forest` tone; "Najviša tačka" shortens to "Vrh" in phone-width rows; `medium` says "Ukupan uspon" |
 | `DifficultyBadge`, `DifficultyShape`, `DifficultyLegend` | `trail/Difficulty.tsx` | difficulty |
-| `AltitudeRuler` | `trail/AltitudeRuler.tsx` | altitude scale, `paper` / `forest` tone |
+| `AltitudeRuler` | `trail/AltitudeRuler.tsx` | altitude scale, `paper` / `forest` tone; always with the note "Visinska skala, ne profil staze." |
 | `TopoSurface` | `trail/TopoSurface.tsx` | no-photo surface |
 | `WeatherPanel` | `weather/WeatherPanel.tsx` | summit weather; `band` (home, Paper) and `page` (trail page, Sky ground). `WeatherCard` and `WeatherMessage` are its frame and its message, for loading and failures |
 | `WeatherWarning` | `weather/WeatherWarning.tsx` | severe weather note by `StormKind`: icon, kind in words, detail; also for `storm_warning` notifications |
@@ -241,8 +241,8 @@ copying it.
 | `Skeleton`, `SkeletonText`, `LoadingRegion`, `TrailRowsSkeleton` | `feedback/Skeleton.tsx` | pulse blocks, Stone on Paper, Paper on Stone and Forest (`on`); the region carries `aria-busy` and the spoken status |
 | `SuccessStatus`, `FormAlert` | `feedback/SuccessStatus.tsx` | inline success (`success-bg`) and form-level error (`danger` hairline on white) |
 | `QueryState` | `feedback/QueryState.tsx` | maps a query to loading / error / 501 / empty / success |
-| `PageMessage` | `feedback/PageMessage.tsx` | whole-page message (404, route error) with one h1 and one action |
-| `AppToaster` | `app/AppToaster.tsx` | Sonner, unstyled + tokens: Paper toast, hairline, `shadow-float`; real-time events only, through `showRealtimeToast`. Crossings 6 s; a storm stands on `warning-bg` with a `warning` border for 20 s |
+| `PageMessage` | `feedback/PageMessage.tsx` | whole-page message (404, no access, route error) with one h1 and one action; no error code is shown |
+| `AppToaster` | `app/AppToaster.tsx` | Sonner, loaded for signed-in users only, unstyled + tokens: Paper toast, hairline, `shadow-float`; real-time events only, through `showRealtimeToast`. Crossings 6 s; a storm stands on `warning-bg` with a `warning` border for 20 s |
 | `NotificationBell` | `features/notifications/NotificationBell.tsx` | 44 px bell; unread badge Lime, Forest text, Paper ring. From 768 px a 400 px panel (Paper, `shadow-float`), on phones a link to the page |
 | `NotificationRow` | `features/notifications/NotificationRow.tsx` | Kind in words, trail as the title, one line of text, time; unread dot Lime on Forest; a storm on `warning-bg` |
 | `useDisclosure` | `ui/useDisclosure.ts` | Open panel under a button: Esc returns the focus, closes on outside press and blur (bell, account menu) |
@@ -269,7 +269,8 @@ copying it.
 
 - **Header:** a sticky Paper bar, 64 px tall (76 px from 768). A hairline appears once the page has
   scrolled.
-  - Left: logo, then text links in `text-small`, `ink-muted`.
+  - Left: logo, then text links in `text-small`, `ink-muted`: Staze, Popularne, and "Moji prelasci"
+    (own journal) for members or "Prelasci" (the section on the home page) for guests.
   - The current page is Forest and bold with a 2 px underline offset 10 px (`aria-current="page"`).
   - Right, by session (phase 2):
     - guest: search, secondary "Prijava" and primary "Registracija" (≥ 768);
@@ -285,14 +286,20 @@ copying it.
   Staze, Pretraga, Prelasci (own journal), Nalog (opens the full-screen menu). The active item is Forest and bold, with a 3 px Forest bar at
   the top.
 - **Footer:** an Ink ground with the Paper logo, link columns headed in Lime, and one credits line.
-  "Nalog" holds login and registration for guests, own profile and journal for members.
+  "Za planinare" holds the own journal, favourites and followed trails for members; "Nalog" the own
+  profile and notifications, or login and registration for guests. On a short page the footer stays at
+  the bottom of the window.
 - **Admin:** keeps the same header and adds a left side menu inside its section (Paper links; the
   active one in Forest with a 2 px left rule). There is no separate admin theme.
+  - 768–1023: the same links in a row with a 2 px underline; phones: they replace the bottom tab bar.
+  - The number of waiting requests is a Lime badge beside "Zahtevi".
+  - No footer and no "Objavi stazu" here. Page headings are smaller (32 px, 40 px from 768).
 
 ### Buttons
 
 Buttons are pill-shaped, at least 44 px tall, `px-5`, Manrope 600. Hover changes the fill; pressing
-moves them down 1 px.
+moves them down 1 px. Pressing a button inside a form leaves the focus in the field: otherwise the
+field's error appears first, the button moves away and the click is lost.
 
 | Variant | Ground | Look |
 |---|---|---|
@@ -337,7 +344,8 @@ and zooms the photo. Keyboard focus shows a 2 px Forest ring around the card.
 - **Side card** (`TrailCardCompact`): photo 4:5 on the left; meta, rank, title, difficulty, stats
   (≥ 768) and rating on the right.
 - **Register row** (`TrailRow`): thumbnail, title block, and stats in a 440 px column at ≥ 1024 so
-  figures line up from row to row. Rows are separated by hairlines.
+  figures line up from row to row. Rows are separated by hairlines. A row's own action ("Ukloni",
+  "Prekini praćenje") comes after the figures on phones, never between them and the title.
 
 ### Difficulty
 
@@ -361,6 +369,7 @@ label) it is Forest bold `text-caption`. Never encode difficulty by colour.
   - Three days sit side by side: day, `sky` icon, condition, min / max, wind.
   - Wind at or above 60 km/h (the backend `STORM_WIND_KMH` default) gets a warning tag with an icon
     and an `sr-only` "jak vetar".
+  - Severe weather: one `WeatherWarning` per kind, which names every day it is expected on.
 - **States:**
   - `live` shows the update time and the 30-minute refresh note.
   - `stale` shows a warning band "Podaci možda nisu aktuelni…" with the saved time.
@@ -404,7 +413,7 @@ Every new page:
 | **Omiljene / praćene** (built) | Favourites: lead and side card composition when there are 3 or more; register rows otherwise. Followed: register rows beside "Šta donosi praćenje". The empty state links to the register. |
 | **Postani autor** (built) | What the role brings as a hairline list; the state of the request on a Stone panel at the side, right after the introduction on phones. |
 | **Obaveštenja** | A list on Paper under its days (Danas, Juče, date), with the filter Sva / Nepročitana; storms stand on `warning-bg`: unread items have a Lime-on-Forest dot and bold text, plus a "Označi sve kao pročitano" tertiary button. New real-time items arrive at the top with a live region and no animation beyond a fill fade. |
-| **Administracija** | Same header plus a side menu. Tables use hairline rows, a Stone header, `tnum` and row actions at the end. Totals are plain figures from the API (never invented). The role request list updates live. "Odbij" opens a dialog with a required reason field. The PDF report shows progress and then a download button. |
+| **Administracija** | Same header plus a side menu. Tables use hairline rows, a Stone header, `tnum` and row actions at the end. Totals are plain figures from the API (never invented). The role request list updates live. "Odbij" opens a dialog with a required reason field. The PDF report shows a spinner without a percentage and then a download button. On phones the role and date move under the name. Only authors and administrators get a role tag (icon and word); "Planinar" is plain text. A list filtered by state does not repeat the state in its rows. |
 
 ## 13. Motion
 

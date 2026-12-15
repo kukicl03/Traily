@@ -3,9 +3,13 @@
 import { Footprints, PenLine } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Link } from 'react-router'
-import { toast } from 'sonner'
 import { stormIcon } from '../components/weather/stormIcon'
 import type { StormKind } from '../types/api'
+
+/** Only signed-in users get toasts, so the library is not part of what every visitor downloads. */
+let sonner: Promise<typeof import('sonner') | null> | undefined
+/** null when it cannot be loaded: the event is still in the list of notifications. */
+export const loadSonner = () => (sonner ??= import('sonner').catch(() => null))
 
 type ToastKind = StormKind | 'new_transit' | 'role_decision' | 'role_request'
 
@@ -27,7 +31,9 @@ interface RealtimeToast {
   link?: { to: string; label: string; onOpen?: () => void }
 }
 
-export function showRealtimeToast({ id, kind, title, subject, description, link }: RealtimeToast) {
+export async function showRealtimeToast({ id, kind, title, subject, description, link }: RealtimeToast) {
+  const toast = (await loadSonner())?.toast
+  if (!toast) return
   const Icon = icons[kind]
   const warning = kind in stormIcon
   toast(title, {
@@ -60,4 +66,4 @@ export function showRealtimeToast({ id, kind, title, subject, description, link 
 }
 
 /** A toast belongs to the session it arrived in. */
-export const dismissRealtimeToasts = () => void toast.dismiss()
+export const dismissRealtimeToasts = () => void sonner?.then((loaded) => loaded?.toast.dismiss())

@@ -82,10 +82,16 @@ export async function apiFetch<T>(path: string, options: ApiRequestOptions = {})
   }
 
   if (response.status === 204) return undefined as T
-  if (responseType === 'blob') return (await response.blob()) as T
-
-  const text = await response.text()
-  return (text ? JSON.parse(text) : undefined) as T
+  try {
+    if (responseType === 'blob') return (await response.blob()) as T
+    const text = await response.text()
+    return (text ? JSON.parse(text) : undefined) as T
+  } catch (cause) {
+    if (signal?.aborted) throw cause
+    // Not JSON: something other than the Engine answered, e.g. VITE_API_URL points to a web page.
+    if (cause instanceof SyntaxError) throw new ApiError(response.status, 'UNKNOWN_ERROR', 'The response is not JSON')
+    throw new ApiError(0, 'NETWORK_ERROR', 'The connection was lost while reading the response')
+  }
 }
 
 /** Shorthands that keep call sites in feature `api.ts` modules one line long. */

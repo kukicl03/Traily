@@ -57,6 +57,12 @@ export function formatMoment(iso: string): string {
   return day === formatDate(new Date().toISOString()) ? formatTime(iso) : `${day} u ${formatTime(iso)}`
 }
 
+/** Inside a sentence: "danas u 12:43", "14. 12. 2026. u 21:05". */
+export function formatMomentInText(iso: string): string {
+  const moment = formatMoment(iso)
+  return moment === formatTime(iso) ? `danas u ${moment}` : moment
+}
+
 const coordinate = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 4, maximumFractionDigits: 4 })
 
 /** 43.395, 'lat' -> "43,3950° severno". */
@@ -73,3 +79,7 @@ export function plural(n: number, one: string, few: string, many: string): strin
   if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few
   return many
 }
+
+/** "sreda, četvrtak i petak". */
+export const joinWords = (words: string[]) =>
+  words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} i ${words.at(-1)}`

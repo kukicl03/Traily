@@ -44,7 +44,7 @@ export function JournalEntry({ transit, actions }: { transit: Transit; actions: 
         <p className="tnum mt-1.5 min-h-[1.45em] text-caption font-semibold text-ink-muted">
           {trail && `${trail.mountain_range.name}, najviša tačka ${formatInt(trail.highest_point_m)} m`}
         </p>
-        <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-3">
+        <dl className="mt-4 flex flex-wrap gap-x-5 gap-y-3 md:gap-x-8">
           <div>
             <dt className="text-label font-semibold text-ink-muted">Trajanje</dt>
             <dd className="tnum font-bold text-forest">{formatDuration(transit.duration_minutes)}</dd>

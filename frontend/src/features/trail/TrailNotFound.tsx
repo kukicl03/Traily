@@ -7,7 +7,6 @@ export function TrailNotFound() {
     <>
       <title>Staza ne postoji – Traily</title>
       <PageMessage
-        kicker="404"
         title="Ova staza ne postoji"
         action={
           <ButtonLinkTo to={paths.trails} variant="primary">

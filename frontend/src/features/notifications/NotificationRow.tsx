@@ -81,7 +81,7 @@ export function NotificationRow({ notification: n, onOpen, onMarkRead, stored }:
   )
 }
 
-/** For administrators. Without a link until the page with the requests exists (phase 8). */
+/** For administrators; decided on `/admin/zahtevi`. */
 export function RoleRequestRow({ request }: { request: RoleRequest }) {
   return (
     <article className="grid grid-cols-[20px_minmax(0,1fr)] gap-x-3 px-4 py-4">
@@ -93,8 +93,10 @@ export function RoleRequestRow({ request }: { request: RoleRequest }) {
             {formatMoment(request.created_at)}
           </time>
         </p>
-        <p className={`mt-0.5 ${title}`}>
-          {request.user.first_name} {request.user.last_name}
+        <p className="mt-0.5">
+          <Link to={paths.adminRoleRequests} className={titleLink}>
+            {request.user.first_name} {request.user.last_name}
+          </Link>
         </p>
         <p className="text-small wrap-anywhere text-ink-muted">{request.user.email}</p>
       </div>

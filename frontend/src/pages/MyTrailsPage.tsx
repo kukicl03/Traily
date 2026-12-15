@@ -50,7 +50,10 @@ function OwnTrailRow({ trail, onDelete }: { trail: TrailListItem; onDelete: () =
           </span>
           <span className="font-bold text-ink">{formatKm(trail.length_km)} km</span>
           {trail.average_rating === null && <span className="text-ink-muted">Bez ocena</span>}
-          <RatingInline trail={trail} />
+          {/* A row of its own on phones: beside a longer distance it would not fit anyway. */}
+          <div className="max-md:w-full">
+            <RatingInline trail={trail} />
+          </div>
         </div>
       </div>
       <div className="col-start-2 -ml-4 flex md:col-start-3 md:ml-0">

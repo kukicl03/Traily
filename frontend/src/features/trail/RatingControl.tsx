@@ -85,7 +85,7 @@ function RatingForm({ trail }: { trail: TrailDetail }) {
       </fieldset>
       <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1">
         {(trail.my_rating === null || (choice !== null && choice !== trail.my_rating)) && (
-          <Button type="submit" variant="primary" aria-busy={rate.isPending || undefined}>
+          <Button type="submit" aria-busy={rate.isPending || undefined}>
             {rate.isPending ? 'Čuvamo…' : 'Sačuvaj ocenu'}
           </Button>
         )}

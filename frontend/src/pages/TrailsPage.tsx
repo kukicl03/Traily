@@ -34,8 +34,7 @@ export default function TrailsPage() {
         <div className="wrap pt-8 pb-10 md:pt-14 md:pb-14">
           <h1 className="display text-[54px] leading-[0.95] text-forest md:text-[84px]">Registar staza</h1>
           <p className="mt-5 max-w-[500px] text-lead text-ink-muted">
-            Pronađite stazu po masivu, težini i dužini. Uspon, najviša tačka i vreme hoda svake staze stoje u istim
-            kolonama, pa se lako porede.
+            Izaberite masiv, težinu i tip, ili krenite od toga koliko kilometara i uspona vam danas prija.
           </p>
         </div>
       </div>

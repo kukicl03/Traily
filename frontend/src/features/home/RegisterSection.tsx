@@ -13,8 +13,8 @@ export function RegisterSection() {
       <div className="wrap">
         <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-end md:gap-10">
           <SectionHeading id="pretraga-naslov">Registar staza</SectionHeading>
-          <p className="max-w-[380px] text-ink-muted md:text-right">
-            Suzite izbor po masivu, težini i tipu. Brojke u kolonama se porede jedna ispod druge.
+          <p className="max-w-[380px] text-balance text-ink-muted md:text-right">
+            Izaberite masiv i težinu, pa uporedite dužinu, uspon i trajanje.
           </p>
         </div>
         <TrailRegister

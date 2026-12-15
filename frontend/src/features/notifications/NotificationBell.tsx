@@ -6,6 +6,7 @@ import { Bell } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
 import { isNotImplemented } from '../../api/errors'
 import { paths } from '../../app/paths'
+import { dismissRealtimeToasts } from '../../app/toast'
 import { LoadingRegion, Skeleton } from '../../components/feedback/Skeleton'
 import { Button } from '../../components/ui/Button'
 import { useDisclosure } from '../../components/ui/useDisclosure'
@@ -43,6 +44,11 @@ export function NotificationBell({ user }: { user: User }) {
   const markAll = useMarkAllRead(user.id)
   const label = count > 0 ? `Obaveštenja, ${countLabel(count, stored)}` : 'Obaveštenja'
   const failed = markRead.error ?? markAll.error
+
+  // The panel has what the toasts say, and they would cover it.
+  useEffect(() => {
+    if (open) dismissRealtimeToasts()
+  }, [open])
 
   // Whatever arrives while the panel is open has been seen as well.
   useEffect(() => {

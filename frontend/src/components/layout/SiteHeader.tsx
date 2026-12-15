@@ -8,7 +8,7 @@ import { Avatar } from '../ui/Avatar'
 import { Button, ButtonLinkTo } from '../ui/Button'
 import { NotificationBell } from '../../features/notifications/NotificationBell'
 import { AccountMenu } from './AccountMenu'
-import { accountLinks, inTrails, mainNav, searchHref } from './navigation'
+import { accountLinks, inAdmin, isCurrent, mainNav, searchHref } from './navigation'
 import type { Visitor } from './navigation'
 
 interface SiteHeaderProps {
@@ -74,6 +74,7 @@ export function SiteHeader({ visitor, menuOpen, onMenuOpenChange, onLogout, logg
   const iconLink = 'grid size-11 place-items-center rounded-pill text-ink transition-colors hover:bg-stone'
   const close = () => onMenuOpenChange(false)
   const member = visitor.kind === 'member' ? visitor : null
+  const links = mainNav(visitor)
 
   return (
     <header
@@ -88,11 +89,11 @@ export function SiteHeader({ visitor, menuOpen, onMenuOpenChange, onLogout, logg
 
         <nav aria-label="Glavna navigacija" className="hidden lg:block">
           <ul className="flex items-center gap-7">
-            {mainNav.map((item) => (
+            {links.map((item) => (
               <li key={item.href}>
                 <Link
                   to={item.href}
-                  aria-current={item.href === paths.trails && inTrails(pathname) ? 'page' : undefined}
+                  aria-current={isCurrent(item.href, pathname) ? 'page' : undefined}
                   className="flex min-h-11 items-center text-small font-medium text-ink-muted underline decoration-transparent decoration-2 underline-offset-[10px] transition-colors hover:text-ink aria-[current=page]:font-bold aria-[current=page]:text-forest aria-[current=page]:decoration-forest"
                 >
                   {item.label}
@@ -120,8 +121,8 @@ export function SiteHeader({ visitor, menuOpen, onMenuOpenChange, onLogout, logg
             <>
               <NotificationBell key={member.user.id} user={member.user} />
               <AccountMenu user={member.user} onLogout={onLogout} loggingOut={loggingOut} />
-              {/* Not on the form itself, where the same words send the trail. */}
-              {member.canPublish && pathname !== paths.trailNew && (
+              {/* Not on the form itself, where the same words send the trail, nor in administration. */}
+              {member.canPublish && pathname !== paths.trailNew && !inAdmin(pathname) && (
                 <div className="hidden md:block">
                   <ButtonLinkTo to={paths.trailNew} variant="primary" className="ml-2">
                     Objavi stazu
@@ -148,9 +149,14 @@ export function SiteHeader({ visitor, menuOpen, onMenuOpenChange, onLogout, logg
         <div id="mobilni-meni" className="fixed inset-x-0 top-16 bottom-0 overflow-y-auto overscroll-contain bg-paper md:top-[76px] lg:hidden">
           <nav aria-label="Meni" className="wrap flex flex-col py-6">
             <ul className="flex flex-col">
-              {mainNav.map((item) => (
+              {links.map((item) => (
                 <li key={item.href} className="border-b border-line">
-                  <Link to={item.href} onClick={close} className="display flex min-h-16 items-center text-[34px] text-forest">
+                  <Link
+                    to={item.href}
+                    onClick={close}
+                    aria-current={isCurrent(item.href, pathname) ? 'page' : undefined}
+                    className="display flex min-h-16 items-center text-[34px] text-forest underline decoration-transparent decoration-2 underline-offset-8 aria-[current=page]:decoration-forest"
+                  >
                     {item.label}
                   </Link>
                 </li>
@@ -169,7 +175,8 @@ export function SiteHeader({ visitor, menuOpen, onMenuOpenChange, onLogout, logg
                   </div>
                 </div>
                 <ul className="mt-4 grid grid-cols-2 gap-x-4">
-                  {accountLinks(member.user).map(({ to, label, icon: Icon }) => (
+                  {/* What the large links above already have is not repeated. */}
+                  {accountLinks(member.user).filter(({ to }) => !links.some((l) => l.href === to)).map(({ to, label, icon: Icon }) => (
                     <li key={to}>
                       <Link
                         to={to}

@@ -8,7 +8,7 @@ export default function RegisterPage() {
       <AuthSplit
         stickyPhoto
         title="Napravite nalog"
-        lead="Svaki nalog počinje kao planinar: beležite prelaske, ocenjujete staze i pratite prognozu na vrhu. Ulogu autora odobrava administrator."
+        lead="Svaki nalog počinje kao planinar: beležite prelaske, ocenjujete staze i pratite prognozu na vrhu. Sva polja su obavezna."
       >
         <RegisterForm />
       </AuthSplit>

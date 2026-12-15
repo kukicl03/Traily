@@ -21,7 +21,40 @@ export default function FollowedPage() {
       <title>Praćene staze – Traily</title>
       <h1 className="display text-h2-sm leading-[0.98] text-forest md:text-[64px]">Praćene staze</h1>
       <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-10 md:mt-12 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-16">
-        <aside aria-labelledby="pracenje-naslov" className="self-start border-t-2 border-forest pt-5 lg:sticky lg:top-28">
+        {/* The list comes first on phones; from 1024 px the explanation stands to its left. */}
+        <div className="min-w-0 lg:col-start-2">
+          <SavedList
+            kind="follow"
+            query={query}
+            label="Praćene staze"
+            removeLabel="Prekini praćenje"
+            removedText="više nije među praćenim."
+            failedText="Praćenje nije izmenjeno."
+            empty={
+              <EmptyState
+                title="Ne pratite nijednu stazu"
+                action={
+                  <ButtonLinkTo to={paths.trails} variant="primary">
+                    Otvori registar staza
+                  </ButtonLinkTo>
+                }
+              >
+                Na strani staze izaberite „Prati stazu“ ako želite da znate šta se na njoj dešava.
+              </EmptyState>
+            }
+          >
+            {(trails, removeButton) => (
+              <ul className="divide-y divide-line">
+                {trails.map((t) => (
+                  <li key={t.id}>
+                    <TrailRow trail={t} action={removeButton(t)} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </SavedList>
+        </div>
+        <aside aria-labelledby="pracenje-naslov" className="self-start border-t-2 border-forest pt-5 lg:sticky lg:top-28 lg:col-start-1 lg:row-start-1">
           <h2 id="pracenje-naslov" className="display text-h3 text-forest">
             Šta donosi praćenje
           </h2>
@@ -48,36 +81,6 @@ export default function FollowedPage() {
             .
           </p>
         </aside>
-        <SavedList
-          kind="follow"
-          query={query}
-          label="Praćene staze"
-          removeLabel="Prekini praćenje"
-          removedText="više nije među praćenim."
-          failedText="Praćenje nije izmenjeno."
-          empty={
-            <EmptyState
-              title="Ne pratite nijednu stazu"
-              action={
-                <ButtonLinkTo to={paths.trails} variant="primary">
-                  Otvori registar staza
-                </ButtonLinkTo>
-              }
-            >
-              Na strani staze izaberite „Prati stazu“ ako želite da znate šta se na njoj dešava.
-            </EmptyState>
-          }
-        >
-          {(trails, removeButton) => (
-            <ul className="divide-y divide-line">
-              {trails.map((t) => (
-                <li key={t.id}>
-                  <TrailRow trail={t} action={removeButton(t)} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </SavedList>
       </div>
     </div>
   )

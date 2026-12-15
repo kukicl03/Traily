@@ -1,10 +1,10 @@
 // Development only (`npm run dev:simulation`): plays the Engine's live events and its notification
-// routes, in the exact shapes of docs/API.md §2, §7 and §8, because the storm worker, the admin
-// routes and `/notifications*` are not finished. Nothing here reaches the Engine or a build, and
+// routes, in the exact shapes of docs/API.md §2, §7 and §8, because the storm worker and
+// `/notifications*` are not finished. The administrator routes are in simulatedAdmin.ts. Nothing here reaches the Engine or a build, and
 // everything is kept in memory until the page is reloaded.
 import { ApiError } from '../api/errors'
 import type { NotificationsApi } from '../features/notifications/api'
-import type { Notification, RoleRequest, RoleRequestStatus, StormKind } from '../types/api'
+import type { Notification, StormKind } from '../types/api'
 import { tokenStorage } from '../auth/tokenStorage'
 import { FakeSocket } from './fakeSocket'
 
@@ -52,7 +52,7 @@ function build(content: Pick<Notification, 'type' | 'data'>, trailId: number | n
   } as Notification
 }
 
-function send(event: string, payload: unknown) {
+export function send(event: string, payload: unknown) {
   lastSent = [event, payload]
   if (socket?.connected) socket.receive(event, payload)
 }
@@ -65,19 +65,6 @@ function notify(n: Notification) {
 const transit = (trailId: number) => build({ type: 'new_transit', data: { transit_id: nextId, user: person } }, trailId)
 const storm = (trailId: number, kind: StormKind) =>
   build({ type: 'storm_warning', data: kind === 'strong_wind' ? { storm_kind: kind, wind_kmh: 72 } : { storm_kind: kind } }, trailId)
-
-function roleRequest(status: RoleRequestStatus, id = (nextId += 1)): RoleRequest {
-  const decided_at = status === 'pending' ? null : new Date().toISOString()
-  return {
-    id,
-    user: { ...person, email: 'simulacija@example.com' },
-    status,
-    rejection_reason: null,
-    created_at: new Date().toISOString(),
-    decided_at,
-  }
-}
-let request: RoleRequest | null = null
 
 export const scenarios = {
   transit: (trailId: number) => notify(transit(trailId)),
@@ -97,8 +84,6 @@ export const scenarios = {
         null,
       ),
     ),
-  requestCreated: () => send('role_request:created', (request = roleRequest('pending'))),
-  requestDecided: () => request && send('role_request:updated', roleRequest('approved', request.id)),
   broken: () => send('notification', { id: 'nije broj', type: 'storm_warning', data: null }),
   drop: () => socket?.connected && socket.drop(),
   restore: () => socket && !socket.connected && socket.open(),

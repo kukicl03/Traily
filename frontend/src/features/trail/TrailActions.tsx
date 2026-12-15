@@ -55,7 +55,8 @@ export function TrailActions({ trail, onRecord }: { trail: TrailDetail; onRecord
   const member = status === 'authenticated'
   return (
     <div>
-      <div className="flex flex-wrap gap-2">
+      {/* Phones: the main action gets its own row, the other two share the next one. */}
+      <div className="flex flex-wrap gap-2 max-md:*:grow max-md:*:px-4 max-md:[&>:first-child]:basis-full">
         {member ? (
           <>
             <Button variant="lime" icon={<Footprints aria-hidden className="size-4" />} onClick={onRecord}>

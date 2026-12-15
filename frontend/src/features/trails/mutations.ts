@@ -143,7 +143,10 @@ export function useSaveTrail(trail?: TrailDetail) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (input: TrailInput) => (trail ? trailsApi.update(trail.id, input) : trailsApi.create(input)),
-    onSuccess: (saved) => {
+    onMutate: () => ({ sameSession: sessionGuard() }),
+    onSuccess: (saved, _input, { sameSession }) => {
+      // The answer holds what this author may do and has rated; it is not for the next visitor.
+      if (!sameSession()) return
       queryClient.setQueryData(queryKeys.trails.detail(saved.id), saved)
       // The forecast belongs to the old summit; the Engine drops its copy too.
       if (trail && (trail.peak_latitude !== saved.peak_latitude || trail.peak_longitude !== saved.peak_longitude))

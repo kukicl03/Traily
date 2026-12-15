@@ -29,7 +29,6 @@ function NoProfile() {
     <>
       <title>Profil ne postoji – Traily</title>
       <PageMessage
-        kicker="404"
         title="Ovaj profil ne postoji"
         action={
           <ButtonLinkTo to={paths.trails} variant="primary">

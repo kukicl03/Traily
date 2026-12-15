@@ -52,9 +52,12 @@ export const queryKeys = {
   admin: {
     all: ['admin'] as const,
     stats: () => ['admin', 'stats'] as const,
+    allUsers: () => ['admin', 'users'] as const,
     users: (params: AdminUserParams = {}) => ['admin', 'users', params] as const,
     allRoleRequests: () => ['admin', 'role-requests'] as const,
-    roleRequests: (status: RoleRequestStatus) => ['admin', 'role-requests', status] as const,
-    report: (reportId: string | number) => ['admin', 'report', reportId] as const,
+    pendingRequests: () => ['admin', 'role-requests', 'pending'] as const,
+    roleRequests: (status: RoleRequestStatus, page: number) => ['admin', 'role-requests', status, page] as const,
+    currentReport: () => ['admin', 'report', 'current'] as const,
+    report: (reportId: string | number) => ['admin', 'report', 'status', reportId] as const,
   },
 } as const

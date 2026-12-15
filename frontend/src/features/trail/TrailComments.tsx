@@ -1,7 +1,7 @@
 // Rating and comments (API.md §6). Everyone reads; a signed-in user rates, writes a comment and
 // deletes their own (`can.manageOwn`). The contract has no editing of comments.
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import { MessageSquarePlus, Star, Trash2 } from 'lucide-react'
 import { useLocation } from 'react-router'
 import { isApiError } from '../../api/errors'
@@ -13,20 +13,22 @@ import { formatDate, formatDecimal, formatInt, plural } from '../../lib/format'
 import type { Comment, TrailDetail } from '../../types/api'
 import { EmptyState } from '../../components/feedback/EmptyState'
 import { QueryState } from '../../components/feedback/QueryState'
-import { LoadingRegion, SkeletonText } from '../../components/feedback/Skeleton'
+import { LoadingRegion, Skeleton, SkeletonText } from '../../components/feedback/Skeleton'
 import { SuccessStatus } from '../../components/feedback/SuccessStatus'
 import { Avatar } from '../../components/ui/Avatar'
 import { Button, ButtonLinkTo } from '../../components/ui/Button'
 import { ConfirmDialog } from '../../components/ui/Dialog'
 import { Pagination } from '../../components/ui/Pagination'
 import { SectionHeading } from '../../components/ui/SectionHeading'
+import { lazyForm } from '../../lib/lazyForm'
 import { commentDraft, readDraft } from '../../lib/useUnsavedGuard'
 import { useDeleteComment } from '../trails/mutations'
 import { trailCommentsQuery } from '../trails/queries'
-import { CommentForm } from './CommentForm'
 import { RatingControl } from './RatingControl'
 import { UserPhoto } from './UserPhoto'
 import { usePagedList } from './usePagedList'
+
+const { Form: CommentForm, usePreload } = lazyForm(() => import('./CommentForm').then((m) => m.CommentForm))
 
 function RatingSummary({ trail }: { trail: TrailDetail }) {
   return (
@@ -92,6 +94,7 @@ export function TrailComments({ trail }: { trail: TrailDetail }) {
   const { status, user } = useAuth()
   const { pathname } = useLocation()
   const { page, changePage, top } = usePagedList()
+  usePreload()
   const [opened, setOpened] = useState(false)
   // Back from the login page with an unfinished comment: the form is open again.
   const [unfinished, setUnfinished] = useState(() => readDraft(commentDraft(user?.id, trail.id)) !== null)
@@ -161,17 +164,26 @@ export function TrailComments({ trail }: { trail: TrailDetail }) {
           >
             <SuccessStatus className="mb-6 w-fit">{notice}</SuccessStatus>
             {writing && (
-              <CommentForm
-                trailId={trail.id}
-                onCancel={() => {
-                  closeForm()
-                  window.setTimeout(() => top.current?.focus({ preventScroll: true }))
-                }}
-                onSaved={() => {
-                  closeForm()
-                  finish('Komentar je objavljen.', 1)
-                }}
-              />
+              <Suspense
+                fallback={
+                  <LoadingRegion label="Učitavamo obrazac…" className="mb-10 grid max-w-[68ch] gap-5">
+                    <Skeleton className="h-12 w-full" />
+                    <Skeleton className="h-40 w-full" />
+                  </LoadingRegion>
+                }
+              >
+                <CommentForm
+                  trailId={trail.id}
+                  onCancel={() => {
+                    closeForm()
+                    window.setTimeout(() => top.current?.focus({ preventScroll: true }))
+                  }}
+                  onSaved={() => {
+                    closeForm()
+                    finish('Komentar je objavljen.', 1)
+                  }}
+                />
+              </Suspense>
             )}
             <QueryState
               query={query}

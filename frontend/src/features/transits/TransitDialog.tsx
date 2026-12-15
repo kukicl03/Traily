@@ -1,12 +1,23 @@
 // "Zabeleži prelazak" and "Izmeni" in one dialog. Closing with unsaved input asks first, inside the
 // same dialog (the form stays mounted behind the question, so nothing typed is lost).
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
+import { LoadingRegion, Skeleton } from '../../components/feedback/Skeleton'
 import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
+import { lazyForm } from '../../lib/lazyForm'
 import type { Transit } from '../../types/api'
 import { TrailPicker } from './TrailPicker'
-import { TransitForm } from './TransitForm'
 import type { CrossedTrail } from './TransitForm'
+
+const { Form: TransitForm, usePreload } = lazyForm(() => import('./TransitForm').then((m) => m.TransitForm))
+
+const loading = (
+  <LoadingRegion label="Učitavamo obrazac…" className="grid gap-5">
+    <Skeleton className="h-12 w-full" />
+    <Skeleton className="h-12 w-full" />
+    <Skeleton className="h-11 w-2/3" />
+  </LoadingRegion>
+)
 
 interface TransitDialogProps {
   open: boolean
@@ -19,6 +30,7 @@ interface TransitDialogProps {
 }
 
 export function TransitDialog({ open, onClose, onSaved, trail: given, transit }: TransitDialogProps) {
+  usePreload()
   const [picked, setPicked] = useState<CrossedTrail>()
   const [dirty, setDirty] = useState(false)
   const [asking, setAsking] = useState(false)
@@ -75,17 +87,19 @@ export function TransitDialog({ open, onClose, onSaved, trail: given, transit }:
                   Izaberi drugu stazu
                 </Button>
               )}
-              <TransitForm
-                key={trail.id}
-                trail={trail}
-                transit={transit}
-                onDirtyChange={setDirty}
-                onCancel={requestClose}
-                onSaved={() => {
-                  close()
-                  onSaved(trail)
-                }}
-              />
+              <Suspense fallback={loading}>
+                <TransitForm
+                  key={trail.id}
+                  trail={trail}
+                  transit={transit}
+                  onDirtyChange={setDirty}
+                  onCancel={requestClose}
+                  onSaved={() => {
+                    close()
+                    onSaved(trail)
+                  }}
+                />
+              </Suspense>
             </>
           ) : (
             <TrailPicker onPick={setPicked} />

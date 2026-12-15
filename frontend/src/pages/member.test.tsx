@@ -142,7 +142,7 @@ describe('praćene staze', () => {
 
 async function fillTransit(user: ReturnType<typeof userEvent.setup>, box: HTMLElement) {
   const form = within(box)
-  fireEvent.change(form.getByLabelText('Datum prelaska'), { target: { value: '2026-09-19' } })
+  fireEvent.change(await form.findByLabelText('Datum prelaska'), { target: { value: '2026-09-19' } })
   await user.type(form.getByLabelText('Sati'), '5')
   await user.type(form.getByLabelText('Minuti'), '30')
   await user.type(form.getByLabelText('Pređena distanca'), '14,5')
@@ -365,6 +365,20 @@ describe('komentari', () => {
     expect(screen.queryByRole('form', { name: 'Novi komentar' })).toBeNull()
   })
 
+  it('does not blur the field when a button of the form is pressed, so an error cannot move the button away', async () => {
+    memberApp()
+    renderApp('/staze/1')
+    const user = userEvent.setup()
+    await user.click(await button('Ostavi komentar'))
+    const form = within(await screen.findByRole('form', { name: 'Novi komentar' }))
+    await waitFor(() => expect(document.activeElement).toBe(form.getByLabelText('Naslov')))
+    await user.pointer({ keys: '[MouseLeft>]', target: form.getByRole('button', { name: 'Odustani' }) })
+    expect(document.activeElement).toBe(form.getByLabelText('Naslov'))
+    expect(form.queryByText('Upišite naslov.')).toBeNull()
+    await user.pointer({ keys: '[/MouseLeft]' })
+    expect(screen.queryByRole('form', { name: 'Novi komentar' })).toBeNull()
+  })
+
   it('deletes only own comments, after a question', async () => {
     const app = memberApp({ comments: [ownComment(1, { title: 'Moj' }), makeComment(2, { title: 'Tuđi' })] })
     renderApp('/staze/1')
@@ -581,6 +595,7 @@ describe('nalog i sesija', () => {
     await userEvent.setup().click(await button(/^Nalog:/))
     return within(screen.getByRole('banner'))
       .getAllByRole('link')
+      .filter((a) => !a.closest('[aria-label="Glavna navigacija"]'))
       .map((a) => a.textContent)
       .filter((t) => ['Moj profil', 'Moji prelasci', 'Omiljene staze', 'Praćene staze', 'Moje staze', 'Postani autor', 'Administracija'].includes(t ?? ''))
   }
@@ -595,16 +610,38 @@ describe('nalog i sesija', () => {
     expect(await links()).toEqual(['Moj profil', 'Moji prelasci', 'Omiljene staze', 'Praćene staze', 'Moje staze'])
   })
 
+  it('leads members to their journal and guests to what the journal is', async () => {
+    const last = () => within(screen.getByRole('navigation', { name: 'Glavna navigacija' })).getAllByRole('link').at(-1)!
+    const { unmount } = renderApp('/prijava')
+    await screen.findByLabelText('Lozinka')
+    expect([last().textContent, last().getAttribute('href')]).toEqual(['Prelasci', '/#prelasci'])
+    unmount()
+    memberApp()
+    renderApp('/dnevnik')
+    await button(/^Nalog:/)
+    expect([last().textContent, last().getAttribute('href')]).toEqual(['Moji prelasci', '/dnevnik'])
+    expect(last().getAttribute('aria-current')).toBe('page')
+  })
+
+  it('offers a hiker the author role where a trail cannot be published', async () => {
+    memberApp()
+    renderApp('/staze/nova')
+    await screen.findByRole('heading', { name: 'Nemate pristup ovoj stranici' })
+    expect(within(screen.getByRole('main')).getByRole('link', { name: 'Postani autor' }).getAttribute('href')).toBe('/postani-autor')
+  })
+
   it('changes the footer links with the session', async () => {
     const { unmount } = renderApp('/prijava')
-    const footer = async () => within(within(await screen.findByRole('contentinfo')).getByRole('navigation', { name: 'Nalog' })).getAllByRole('link').map((a) => a.textContent)
+    const footer = async (column = 'Nalog') =>
+      within(within(await screen.findByRole('contentinfo')).getByRole('navigation', { name: column })).getAllByRole('link').map((a) => a.textContent)
     await screen.findByLabelText('Lozinka')
     expect(await footer()).toEqual(['Prijava', 'Registracija'])
     unmount()
     memberApp()
     renderApp('/pracene')
     await button(/^Nalog:/)
-    expect(await footer()).toEqual(['Moj profil', 'Moji prelasci'])
+    expect(await footer()).toEqual(['Moj profil', 'Obaveštenja'])
+    expect(await footer('Za planinare')).toEqual(['Moji prelasci', 'Omiljene staze', 'Praćene staze'])
   })
 
   it.each(['/profil', '/dnevnik', '/omiljene', '/pracene', '/postani-autor'])('sends a guest from %s to the login page', async (path) => {

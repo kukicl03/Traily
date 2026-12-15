@@ -186,8 +186,8 @@ export function TrailCardCompact({ trail, rank, action }: CardProps) {
  */
 export function TrailRow({ trail, action }: Omit<CardProps, 'rank'>) {
   return (
-    <article className="group relative grid grid-cols-[96px_minmax(0,1fr)] gap-4 py-4 md:grid-cols-[128px_minmax(0,1fr)] md:gap-6 lg:grid-cols-[128px_minmax(0,1fr)_440px] lg:items-center">
-      <TrailMedia trail={trail} className="aspect-[4/3]" />
+    <article className="group relative grid grid-cols-[96px_minmax(0,1fr)] gap-x-4 gap-y-4 py-4 md:grid-cols-[128px_minmax(0,1fr)] md:gap-x-6 lg:grid-cols-[128px_minmax(0,1fr)_440px] lg:items-center lg:gap-y-0">
+      <TrailMedia trail={trail} className={`aspect-[4/3] ${action ? 'md:row-span-3 md:self-start lg:row-span-2' : 'md:row-span-2 md:self-start lg:row-span-1'}`} />
       <div className="flex min-w-0 flex-col gap-2">
         <Meta trail={trail} />
         <h3 className="display text-[21px] leading-[1.15] text-forest md:text-[24px]">
@@ -205,11 +205,11 @@ export function TrailRow({ trail, action }: Omit<CardProps, 'rank'>) {
           </p>
           <RatingInline trail={trail} />
         </div>
-        {action && <div className="relative z-10 w-fit">{action}</div>}
       </div>
-      <div className="col-span-2 md:col-span-1 md:col-start-2 lg:col-start-3">
+      <div className={`col-span-2 md:col-span-1 md:col-start-2 lg:col-start-3 lg:row-start-1 ${action ? 'lg:row-span-2' : ''}`}>
         <TrailStats trail={trail} />
       </div>
+      {action && <div className="relative z-10 col-span-2 -mt-2 w-fit md:col-span-1 md:col-start-2 lg:mt-0 lg:self-start">{action}</div>}
       <span aria-hidden className="pointer-events-none absolute inset-0 rounded-ui ring-forest group-has-[h3_a:focus-visible]:ring-2" />
     </article>
   )

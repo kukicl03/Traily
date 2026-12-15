@@ -24,9 +24,11 @@ Last updated 2026-12-15. Read with [CLAUDE.md](CLAUDE.md) (rules, skills workflo
 | Phase 3: homepage integration and trail discovery | done 2026-12-15, committed with phases 4 and 5 |
 | Phase 4: trail details and summit weather | done 2026-12-15, committed with phases 3 and 5; rating, comment and transit **forms** left out on request (see phase 4) |
 | Phase 5: author functionality and trail management | done 2026-12-15, committed with phases 3 and 4 |
-| Phase 6: user functionality and profiles | done 2026-12-15, **not committed** |
-| Phase 7: Socket.IO and notifications | **done** (2026-12-15), uncommitted; the list of notifications waits for the Engine (501) |
-| Phases 8–9 | not started; next: phase 8 (administration) |
+| Phase 6: user functionality and profiles | done 2026-12-15, committed `22da864` with phase 7 |
+| Phase 7: Socket.IO and notifications | **done** 2026-12-15, committed `22da864` with phase 6; the list of notifications waits for the Engine (501) |
+| Phase 8: administration and reports | **done** in the client (2026-12-15), committed together with the other phases 8 to 9B; every `/admin/*` route of the Engine is still 501 |
+| Phase 9A: visual and UX audit of the whole application | **done** 2026-12-15, committed together with the other phases 8 to 9B |
+| Phase 9B: final technical testing, real backend integration, compliance with docs/SPEC.md | **done** for what the Engine has (2026-12-15), committed together with the other phases 8 to 9B; blocked parts in [INTEGRATION_STATUS.md](INTEGRATION_STATUS.md) |
 
 ## Approved design decisions (details in DESIGN.md)
 
@@ -469,7 +471,7 @@ trail's data is removed only after leaving its page.
 
 `/staze/:id` gained "Zabeleži prelazak", own-crossing edit/delete, the rating control, the comment form and
 comment delete. `AccountMenu`, the full-screen menu and the footer take their links from the session;
-`/admin` (placeholder until phase 8) is no longer linked from the menus.
+`/admin` was not linked from the menus until phase 8.
 
 ### Endpoints
 
@@ -563,21 +565,102 @@ working and 501. REST and login still use the real Engine; only live events and 
 - **Real Engine**, two accounts in two browsers: the author records a crossing in the interface → the hiker gets the toast,
   the bell and the row without a refresh; the author gets nothing; an open trail page reloads its transits once; logout
   closes the connection; the Engine stopped for 16 s → quiet note, one new connection, the next event arrives once.
-- **Only simulated or mocked**: storm warnings, role decisions, admin requests in the interface (no administrator
-  session was available), history, read state.
+- **Only simulated or mocked**: storm warnings, role decisions, history, read state. Admin requests: verified for real in phase 8.
 - 1440, 1280, 768, 390 and 320 px: no horizontal overflow, also with a long trail name.
 
-## Backend status relevant to the UI (checked in `backend/app/api/*.py`)
+## Phase 8: administration and reports (2026-12-15)
 
-Working: auth (register/login/logout/me), `/users/me` + password, trails list/detail/CRUD,
-rating, favorites, comments, `/authors/{id}`, transits + record, follow, weather, role requests (send, list own),
-`POST /uploads/images` (needs `CLOUDINARY_URL`, otherwise 503).
-**501 stubs**: `GET /trails/popular`, `GET /authors/top`,
-all `/notifications`, all `/admin/*`. No refresh token (JWT 60 min). AGENTS.md "Status" is stale.
-Socket.IO connect works (rooms `user:<id>`, `admins`); `new_transit` notifications are emitted;
-`workers/storm_worker.py` is still a stub, so no `storm_warning` yet. Role is read from the DB,
-not the JWT: after `role_decision` refetch `/auth/me`, no re-login. Blocker strategy:
-IMPLEMENTATION_PLAN.md §1.
+### Routes (all under `RequireRole admin`, inside `app/layouts/AdminLayout.tsx`)
+
+| Route | Page | API (API.md §5) |
+|---|---|---|
+| `/admin` | `OverviewPage`: four totals, requests that wait, best rated authors | `GET /admin/stats`, `/admin/role-requests`, `/authors/top` |
+| `/admin/korisnici` | `UsersPage`: `?q=`, `?uloga=`, `?strana=`, all applied by the Engine | `GET /admin/users`, `DELETE /admin/users/{id}` |
+| `/admin/zahtevi` | `RoleRequestsPage`: `?stanje=approved\|rejected`, `?strana=` | `GET /admin/role-requests`, `POST …/approve`, `POST …/reject` |
+| `/admin/izvestaji` | `ReportsPage` | `POST /admin/reports`, `GET …/{id}`, `GET …/{id}/download` |
+
+One list of links: tab bar on phones, a row from 768 px, a side menu from 1024. "Administracija" is in the account menu, for
+administrators only. On these pages the footer and the header's "Objavi stazu" are left out.
+
+### How it works (`features/admin/`)
+
+- `api.ts` (routes, or their stand-in in the simulation), `queries.ts`, `mutations.ts`, `cache.ts`, dialogs, tags.
+- **Deleting a user**: dialog names the account and what goes with it (MODEL.md CASCADE). The own account has no button (API.md: 403);
+  other administrators do, the contract has no rule about them. Addresses and birth dates are not shown.
+- **Decisions**: approve after a confirmation, reject with a required reason (trimmed). The request leaves the pending list on the
+  Engine's answer; requests, users and totals are read again. 404/409 → "već odlučeno" and a fresh list. No role is ever written on the client.
+- **Live**: the phase 7 socket. `role_request:created` refreshes list, count and toast; `role_request:updated` also closes a dialog
+  about the same request. While the list is 501, requests that arrived live are shown without actions.
+- **Report**: asked every 1.5 s while `pending` and the page is open, every 10 s after two minutes; stops on done, failed or an error.
+  The download goes through the API client (Bearer header, nothing in the address), is checked for `%PDF-`, and the object URL is
+  revoked. The id is kept in the query cache: it survives navigation, not a reload or logout. "Zatražen" is the browser's time.
+- **403** from an administrator's route reads `/auth/me` again, and the guard closes the pages if the role is gone.
+
+### Simulation
+
+`npm run dev:simulation` now also plays `/admin/*` (`src/dev/simulatedAdmin.ts`, in memory). The panel adds "Novi zahtev", "Drugi admin
+odobrava", and choices for reading (works, empty, 403, 500, 501, network), changes (also 404, 409) and the end of a report
+(done, failed, not a PDF, always pending). The PDF says "DEMONSTRACIJA". A real administrator's login is still needed. Not in builds (checked).
+
+### Verification (2026-12-15)
+
+- `tsc -b`, lint, build: pass. Vitest: 307 tests in 16 files (37 new in `features/admin/admin.test.tsx`).
+- **Real Engine**, seeded dev administrator (docs/PLAN.md) and the dev hiker: login; all four pages with their 501 states; the hiker sent a
+  request in the interface (201) → the administrator got it once, without a refresh (list, count, toast, one socket); logout, then the
+  revoked token leads to login. Guest, hiker and author are kept out of all four pages without a single `/admin` call; the Engine
+  answers 403 (401 without a token) even when the role is faked in the browser. The test request was deleted.
+- **Only simulated or mocked**, because the routes are 501: totals, user list and deletion, approval, rejection, lists by state, decisions of
+  another administrator, the whole report including the download.
+- 1440, 1280, 768, 390 and 320 px: no horizontal overflow, also with very long names, emails and reasons.
+
+### Open
+
+- The contract does not say whether an administrator may delete another one, what `search` matches, or which `status` values the list of requests
+  accepts besides `pending` (the client sends `approved` and `rejected`). Confirm with the backend.
+
+## Phase 9A: visual and UX audit (2026-12-15)
+
+Method: every page in a real browser as visitor, hiker, author and administrator, screenshots before and after each group at 1920, 1440,
+1280, 1024, 768, 390 and 320 px. `/admin/*` and notifications only in the labelled simulation (the Engine answers 501).
+
+| Group | Found and changed |
+|---|---|
+| A public | heading jump on `/staze` (h2 "Pronađene staze", sr-only); doubled hairline above the filters; texts that explained the layout rewritten; on phones the main trail action has its own row; `AltitudeRuler` says it is not a profile; "Sačuvaj ocenu" is secondary |
+| B auth, personal | footer at the bottom of short pages; 403 in plain words, and a hiker is offered "Postani autor" instead of a dead end; no "404"/"403" labels; registration says all fields are required; `/pracene` shows the list first on phones; row actions after the figures |
+| C author | **bug**: pressing a button in a form blurred the field, its error moved the button and the first click was lost (`Button`, `keepFieldFocus`); **bug**: the section list stayed on an old section after a jump to the top (`useCurrentSection`); same meta rows in "Moje staze" |
+| D notifications, weather | one severe weather note per kind with all its days; opening the bell or `/obavestenja` dismisses toasts, which covered the same news |
+| E administration | role tag only for authors and administrators; state tag removed from lists filtered by state; emails break at "@", wider name column; grammar of the "još nije dostupna" notes |
+| F shared | "Moji prelasci" in the header leads members to the journal; member footer with the same terms as the account menu; no link twice in the phone menu |
+
+Checks: `tsc -b`, lint, build pass; Vitest 310 tests in 16 files (3 new); no simulation text in `dist`. Production build against the real
+Engine: 22 page visits by role, no page or console errors, only the known 501s; favourite on/off, edit and delete of a crossing, filter;
+guest, hiker and author kept out of `/admin`. Own in-page checks (no axe-core, not added): one h1, heading order, names, alt text, contrast,
+target size, overflow: nothing open. Keyboard: 10 page walks, every stop visible and uncovered; dialogs, bell, account and phone menu keep
+and return focus; reduced motion stops all transitions; 200 % zoom. This is not a full WCAG 2.2 AA audit: no screen reader was used.
+
+Open (visual): the same forest photo on login, registration and the home page (only two local photographs); date inputs follow the browser's
+language; "Popularne" leads to the best rated trails until `/trails/popular` works; a toast can cover the end of a list for a few seconds.
+
+## Phase 9B: technical audit and integration (2026-12-15)
+
+Results live in their own files: [SPEC_COMPLIANCE.md](SPEC_COMPLIANCE.md) (matrix), [INTEGRATION_STATUS.md](INTEGRATION_STATUS.md) (endpoints, events,
+blockers, tasks, retest), [DEMO_CHECKLIST.md](DEMO_CHECKLIST.md), [README.md](README.md) (rewritten).
+
+Method: production build in Playwright against a separate Engine (code of `origin/feature/luka-admin-role-decisions`, not merged), its own
+database and Redis index, fake forecast and image hosts. All of it was removed afterwards; the development data was not touched.
+
+| Severity | Found | Fix |
+|---|---|---|
+| High | when the browser reports no network, TanStack Query paused everything: a favourite looked saved though nothing was sent, pages stayed on the skeleton. A local Engine without WiFi would be hit too | `networkMode: 'always'`, `refetchOnReconnect` (`app/queryClient.ts`) |
+| Medium | a late answer of `useSaveTrail` could enter the next user's cache | `sessionGuard` |
+| Medium | a 2xx answer that is not JSON, or a connection lost in the middle of it, was not an `ApiError` | `api/client.ts` |
+| Medium | a failed background refresh replaced loaded data with an error | `QueryState`, `useTrailSearch` |
+| Medium | no Docker image of the client | `Dockerfile`, `nginx.conf`, `.dockerignore` |
+| Low | guests downloaded Sonner and the form libraries | Sonner only for signed-in users; `lib/lazyForm.ts` for the crossing and comment forms |
+
+Nothing critical was found. Main JavaScript: 525.86 kB (163.05 gzip) before, 492.99 kB (153.75 gzip) after; the size warning is gone.
+`npm audit`: 0. Own in-page checks on 24 pages at 1920, 1440, 1280, 768, 390 and 320 px: nothing open. No axe-core and no screen reader, so this is
+not a claim of WCAG compliance.
 
 ## Verification (2026-12-15)
 
@@ -595,18 +678,11 @@ antialiasing noise (≤ 409 scattered pixels, max channel difference 10/255).
 
 ## Known issues / open
 
-- `.env.example` missing (see Environment); without `.env` every API call shows the config error.
-- A fresh database has no trails: run `npm run demo:seed`.
-- `/admin` is a placeholder (phase 8).
-- Local dev hiker `planinar@example.com`, registered through the API for phase 6; password in the same
-  gitignored `accounts.local`.
-- Local dev author `autor@example.com` (added 2026-12-15 on request): registered through the API, role set in the
-  local database because `/role-requests` is 501. Password in the gitignored `scripts/demo-data/accounts.local`.
-  A fresh database does not have this account.
-- After the role changes (admin decision) the client refetches `/auth/me` on `role_decision`, which the Engine
-  does not send yet (`/admin/*` is 501); until then on the next session check.
-- Date input format follows browser locale (Playwright showed en-US).
-- Photos are CC BY-SA 4.0 (credits in footer via `photoCredits`).
+- `.env.example` is missing: the agent may not write `.env*` files. Its contents are in README.md; create it by hand.
+- A fresh database has no trails: run `npm run demo:seed`. Local accounts: `scripts/demo-data/accounts.local` (ignored by Git).
+- Date input format follows the browser's locale.
+- Photos are CC BY-SA 4.0 (credits in the footer via `photoCredits`).
+- Not tried: a second physical computer, HTTPS, a real Cloudinary account, a screen reader.
 
 ## Git
 
@@ -618,21 +694,7 @@ permission.
 
 ## Remaining tasks
 
-1. Commit phases 6 and 7 and open their PR: `feature/nemanja-frontend` → `main`.
-2. Phases 1–9 from [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) §13, in order
-   8 → 9 (1–7 done).
-3. Known issues above; "Decisions to confirm" in phase 3.
-
-## Backend integration blockers
-
-501 stubs: `GET /trails/popular`, `GET /authors/top`,
-`/notifications*`, all `/admin/*`; `workers/storm_worker.py` is a stub (no `storm_warning`).
-The client handles them with `isNotImplemented` → `NotAvailable` panel. Contract gaps (reported,
-not worked around): no list parameters for length, ascent, duration or tags; no unread-count route without the list, no single-transit route, report id
-type unspecified (typed `string | number`).
-
-## Next step
-
-**Phase 8: administration**: dashboard, users, decisions on author requests, statistics, PDF reports. All `/admin/*` routes
-are still 501. Live requests are ready: `useSocketEvent('role_request:created', …)`, and `['admin','role-requests']` is
-invalidated already. Give `RoleRequestRow` and its toast a link to the page with the requests then.
+1. Open the PR for phases 6 to 9: `feature/nemanja-frontend` → `main`.
+2. Retest after each backend merge: INTEGRATION_STATUS.md, "How to retest". Then update the status in SPEC_COMPLIANCE.md.
+3. Give Luka the `client` service for Compose (build argument and port are in INTEGRATION_STATUS.md).
+4. Decisions to confirm: phase 3, phase 4, and "Differences and gaps in the contract" in INTEGRATION_STATUS.md.

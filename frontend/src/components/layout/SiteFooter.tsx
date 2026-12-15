@@ -10,34 +10,44 @@ interface Credit {
   url: string
 }
 
-const columns = [
+const explore = {
+  title: 'Istraži',
+  links: [
+    { href: paths.trails, label: 'Sve staze' },
+    { href: '/#popularne', label: 'Popularne staze' },
+  ],
+}
+
+const guestColumns = [
+  explore,
+  { title: 'Za planinare', links: [{ href: '/#prelasci', label: 'Beleženje prelaska' }] },
   {
-    title: 'Istraži',
+    title: 'Nalog',
     links: [
-      { href: paths.trails, label: 'Sve staze' },
-      { href: '/#popularne', label: 'Popularne staze' },
-    ],
-  },
-  {
-    title: 'Za planinare',
-    links: [
-      { href: '/#prelasci', label: 'Beleženje prelaska' },
+      { href: paths.login, label: 'Prijava' },
+      { href: paths.register, label: 'Registracija' },
     ],
   },
 ]
 
-const accountColumn = (member: boolean) => ({
-  title: 'Nalog',
-  links: member
-    ? [
-        { href: paths.profile, label: 'Moj profil' },
-        { href: paths.journal, label: 'Moji prelasci' },
-      ]
-    : [
-        { href: paths.login, label: 'Prijava' },
-        { href: paths.register, label: 'Registracija' },
-      ],
-})
+const memberColumns = [
+  explore,
+  {
+    title: 'Za planinare',
+    links: [
+      { href: paths.journal, label: 'Moji prelasci' },
+      { href: paths.favorites, label: 'Omiljene staze' },
+      { href: paths.followed, label: 'Praćene staze' },
+    ],
+  },
+  {
+    title: 'Nalog',
+    links: [
+      { href: paths.profile, label: 'Moj profil' },
+      { href: paths.notifications, label: 'Obaveštenja' },
+    ],
+  },
+]
 
 const footerLink =
   'inline-flex min-h-11 items-center text-paper underline decoration-transparent underline-offset-4 transition-colors hover:decoration-current'
@@ -54,7 +64,7 @@ export function SiteFooter({ credits, visitor }: { credits: Credit[]; visitor: V
             Staze srpskih planina, dnevnik prelazaka i prognoza za najvišu tačku svake staze.
           </p>
         </div>
-        {[...columns, accountColumn(visitor.kind === 'member')].map((col) => (
+        {(visitor.kind === 'member' ? memberColumns : guestColumns).map((col) => (
           <nav key={col.title} aria-label={col.title}>
             <h2 className="text-caption font-bold text-lime">{col.title}</h2>
             <ul className="mt-3 flex flex-col">

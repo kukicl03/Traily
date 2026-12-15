@@ -9,6 +9,7 @@ import { sessionGuard } from '../../auth/sessionGuard'
 import { useAuth } from '../../auth/useAuth'
 import { useSocketEvent } from '../../realtime/useRealtime'
 import type { Notification, RoleRequest, User } from '../../types/api'
+import { removePending } from '../admin/cache'
 import { receiveNotification, receiveRoleRequest } from './cache'
 import { useMarkRead } from './mutations'
 import { liveQuery } from './queries'
@@ -43,7 +44,7 @@ function Sync({ user }: { user: User }) {
       // Opening it is reading it; seeing the toast is not.
       if (queryClient.getQueryData(queryKeys.notifications.recent(user.id))) markRead(n)
     }
-    showRealtimeToast({
+    void showRealtimeToast({
       id: `obavestenje-${n.id}`,
       kind: n.type === 'storm_warning' ? n.data.storm_kind : n.type,
       title: typeLabel(n),
@@ -68,13 +69,18 @@ function Sync({ user }: { user: User }) {
   const onRoleRequest = (request: RoleRequest) => {
     if (!can.accessAdmin(user)) return
     const isNew = receiveRoleRequest(queryClient, user.id, request)
+    if (request.status !== 'pending') {
+      removePending(queryClient, request.id)
+      refresh(queryKeys.admin.allUsers())
+    }
     refresh(queryKeys.admin.allRoleRequests(), queryKeys.admin.stats())
     if (!isNew) return
-    showRealtimeToast({
+    void showRealtimeToast({
       id: `zahtev-${request.id}`,
       kind: 'role_request',
       title: 'Novi zahtev za ulogu autora',
       description: `${request.user.first_name} ${request.user.last_name}`,
+      link: { to: paths.adminRoleRequests, label: 'Otvori zahteve' },
     })
   }
   useSocketEvent('role_request:created', onRoleRequest)

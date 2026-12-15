@@ -5,6 +5,7 @@ import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router'
 import { isNotImplemented } from '../api/errors'
 import { paths } from '../app/paths'
+import { dismissRealtimeToasts } from '../app/toast'
 import { useAuth } from '../auth/useAuth'
 import { EmptyState } from '../components/feedback/EmptyState'
 import { ErrorState } from '../components/feedback/ErrorState'
@@ -53,6 +54,8 @@ function Notifications({ user }: { user: User }) {
   const list = useRef<HTMLDivElement>(null)
 
   useEffect(() => markSeen(queryClient, user.id), [count, queryClient, user.id])
+  // What the toasts say is in the list they would cover.
+  useEffect(dismissRealtimeToasts, [])
 
   const stored = history.data !== undefined
   // A row that arrived between two requests moves another one onto the next page: one row per id.

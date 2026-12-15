@@ -3,7 +3,7 @@
 // The home page and the 404 are eager; other pages are lazy chunks (bundle splitting: the auth
 // forms carry React Hook Form + Zod, which the home page does not need).
 // Guards: GuestOnly (login, registration), RequireAuth (own pages), RequireRole (author / admin
-// areas). The admin page is a placeholder until phase 8 and is linked from nowhere.
+// areas).
 import type { ComponentType } from 'react'
 import { createBrowserRouter } from 'react-router'
 import type { RouteObject } from 'react-router'
@@ -63,7 +63,18 @@ export const routes: RouteObject[] = [
               },
               {
                 element: <RequireRole roles={['admin']} />,
-                children: [{ path: 'admin', lazy: page(() => import('../pages/AdminPlaceholder')) }],
+                children: [
+                  {
+                    path: 'admin',
+                    lazy: page(() => import('./layouts/AdminLayout')),
+                    children: [
+                      { index: true, lazy: page(() => import('../pages/admin/OverviewPage')) },
+                      { path: 'korisnici', lazy: page(() => import('../pages/admin/UsersPage')) },
+                      { path: 'zahtevi', lazy: page(() => import('../pages/admin/RoleRequestsPage')) },
+                      { path: 'izvestaji', lazy: page(() => import('../pages/admin/ReportsPage')) },
+                    ],
+                  },
+                ],
               },
               { path: '*', Component: NotFoundPage },
             ],
