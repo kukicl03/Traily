@@ -76,6 +76,11 @@
     scroll-padding-top: 88px;
     touch-action: manipulation;
     -webkit-tap-highlight-color: rgb(33 59 44 / 0.15);
+    /* Phones: keep focused fields clear of the fixed tab bar (56 px + gap). */
+    scroll-padding-bottom: 72px;
+    @media (width >= 48rem) {
+      scroll-padding-bottom: 0;
+    }
   }
   body {
     font-size: var(--text-body);

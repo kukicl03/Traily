@@ -1,26 +1,59 @@
-// Route table (React Router v8, data mode). The home page and the tiny 404 are eager so the
-// first paint has no extra round trip; feature pages added in later phases use
-// `lazy: () => import('../pages/X').then((m) => ({ Component: m.default }))`
-// (vercel-react-best-practices: bundle splitting). New routes go under the pathless layout
-// route so they share RootLayout and the in-layout error boundary.
+// Route table (React Router v8, data mode).
+// AppRoot (session) → RootLayout (chrome) → in-layout error boundary → pages.
+// The home page and the 404 are eager; other pages are lazy chunks (bundle splitting: the auth
+// forms carry React Hook Form + Zod, which the home page does not need).
+// Guards: GuestOnly (login, registration), RequireRole (author / admin areas). The author and
+// admin pages are placeholders until phases 5 and 8; only their protection is real now.
+import type { ComponentType } from 'react'
 import { createBrowserRouter } from 'react-router'
-import { RootLayout } from './layouts/RootLayout'
-import { AppCrash, RouteError } from './RouteError'
+import type { RouteObject } from 'react-router'
+import { GuestOnly, RequireRole } from '../auth/guards'
 import HomePage from '../pages/HomePage'
 import NotFoundPage from '../pages/NotFoundPage'
+import { AppRoot } from './AppRoot'
+import { RootLayout } from './layouts/RootLayout'
+import { AppCrash, RouteError } from './RouteError'
 
-export const router = createBrowserRouter([
+const page = (load: () => Promise<{ default: ComponentType }>) => () =>
+  load().then((m) => ({ Component: m.default }))
+
+/** The route table; exported so tests run it in a memory router. */
+export const routes: RouteObject[] = [
   {
-    Component: RootLayout,
+    Component: AppRoot,
     ErrorBoundary: AppCrash,
+    // First load straight onto a lazy page: nothing until its chunk arrives (a few ms locally).
+    HydrateFallback: () => null,
     children: [
       {
-        ErrorBoundary: RouteError,
+        Component: RootLayout,
         children: [
-          { index: true, Component: HomePage },
-          { path: '*', Component: NotFoundPage },
+          {
+            ErrorBoundary: RouteError,
+            children: [
+              { index: true, Component: HomePage },
+              {
+                Component: GuestOnly,
+                children: [
+                  { path: 'prijava', lazy: page(() => import('../pages/LoginPage')) },
+                  { path: 'registracija', lazy: page(() => import('../pages/RegisterPage')) },
+                ],
+              },
+              {
+                element: <RequireRole roles={['author']} />,
+                children: [{ path: 'staze/nova', lazy: page(() => import('../pages/NewTrailPlaceholder')) }],
+              },
+              {
+                element: <RequireRole roles={['admin']} />,
+                children: [{ path: 'admin', lazy: page(() => import('../pages/AdminPlaceholder')) }],
+              },
+              { path: '*', Component: NotFoundPage },
+            ],
+          },
         ],
       },
     ],
   },
-])
+]
+
+export const router = createBrowserRouter(routes)

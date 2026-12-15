@@ -1,6 +1,6 @@
-import { useId } from 'react'
-import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
-import { ChevronDown, CircleAlert } from 'lucide-react'
+import { useId, useState } from 'react'
+import type { InputHTMLAttributes, ReactNode, Ref, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
+import { ChevronDown, CircleAlert, Eye, EyeOff } from 'lucide-react'
 import { ChoiceChip } from './Chip'
 
 const control =
@@ -117,17 +117,28 @@ interface ChoiceGroupProps<T extends string> {
   onChange: (value: T) => void
   options: { value: T; label: string; icon?: ReactNode }[]
   error?: string
+  /** Attached to the first option, so a form library can focus the group on error. */
+  inputRef?: Ref<HTMLInputElement>
+  onBlur?: () => void
 }
 
 /** Radio group drawn as segmented chips; still native radios for keyboard and screen readers. */
-export function ChoiceGroup<T extends string>({ legend, name, value, onChange, options, error }: ChoiceGroupProps<T>) {
+export function ChoiceGroup<T extends string>({ legend, name, value, onChange, options, error, inputRef, onBlur }: ChoiceGroupProps<T>) {
   const id = useId()
   return (
     <fieldset aria-describedby={error ? `${id}-error` : undefined}>
       <legend className="mb-1.5 text-caption font-bold text-ink">{legend}</legend>
       <div className="flex flex-wrap gap-2">
-        {options.map((o) => (
-          <ChoiceChip key={o.value} name={name} value={o.value} checked={value === o.value} onSelect={() => onChange(o.value)}>
+        {options.map((o, i) => (
+          <ChoiceChip
+            key={o.value}
+            name={name}
+            value={o.value}
+            checked={value === o.value}
+            onSelect={() => onChange(o.value)}
+            inputRef={i === 0 ? inputRef : undefined}
+            onBlur={onBlur}
+          >
             {o.icon}
             {o.label}
           </ChoiceChip>
@@ -185,6 +196,46 @@ export function TextAreaField({ label, help, error, optional, hideLabel, rows = 
         className={`${control} border-field py-3 leading-[1.5] ${className}`}
         {...rest}
       />
+    </FieldShell>
+  )
+}
+
+interface PasswordFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'id' | 'type'> {
+  label: string
+  help?: string
+  error?: string
+  hideLabel?: boolean
+}
+
+/** Password input with a show/hide toggle (a pressed-state button inside the field). */
+export function PasswordField({ label, help, error, hideLabel, className = '', ...rest }: PasswordFieldProps) {
+  const id = useId()
+  const [visible, setVisible] = useState(false)
+  return (
+    <FieldShell id={id} label={label} help={help} error={error} hideLabel={hideLabel}>
+      <div className="relative">
+        <input
+          id={id}
+          type={visible ? 'text' : 'password'}
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy(id, help, error)}
+          className={`${control} border-field pr-14 ${className}`}
+          {...rest}
+        />
+        <button
+          type="button"
+          aria-controls={id}
+          aria-pressed={visible}
+          aria-label={visible ? 'Sakrij lozinku' : 'Prikaži lozinku'}
+          onClick={() => setVisible((v) => !v)}
+          className="absolute inset-y-0 right-0.5 my-auto grid size-11 place-items-center rounded-pill text-ink-muted transition-colors hover:bg-stone hover:text-ink"
+        >
+          {visible ? <EyeOff aria-hidden className="size-5" /> : <Eye aria-hidden className="size-5" />}
+        </button>
+      </div>
     </FieldShell>
   )
 }

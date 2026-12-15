@@ -19,8 +19,9 @@ Last updated 2026-12-15. Read with [CLAUDE.md](CLAUDE.md) (rules, skills workflo
 | Prototype committed on `feature/nemanja-frontend` (`0236975`) and pushed | done; PR not opened yet (no `gh`) |
 | Design-system finalization committed (`e8171a8`) and pushed | done 2026-12-15 |
 | Frontend architecture and phased implementation plan, written to [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) | approved 2026-12-15 |
-| Phase 1: application foundation (IMPLEMENTATION_PLAN.md §13) | done 2026-12-15, uncommitted |
-| Phases 2–9 | not started; next: phase 2 (authentication and authorization) |
+| Phase 1: application foundation (IMPLEMENTATION_PLAN.md §13) | done 2026-12-15, committed `c249c2a` |
+| Phase 2: authentication and authorization | done 2026-12-15, uncommitted (awaiting approval) |
+| Phases 3–9 | not started; next: phase 3 (homepage and trail discovery integration) |
 
 ## Approved design decisions (details in DESIGN.md)
 
@@ -129,6 +130,105 @@ VITE_ENABLE_QUERY_DEVTOOLS=false
 - Not verified: anything against the real Engine (backend not run in this phase); the devtools
   toggle; dialog/toast with a screen reader.
 
+## Phase 2: authentication and authorization (2026-12-15)
+
+### What exists
+
+- **Session** (`src/auth/`): `tokenStorage.ts` (localStorage key `traily.accessToken`, drops
+  expired/malformed tokens at start, cross-tab `storage` sync), `AuthProvider.tsx` (`['me']` query
+  = the user, login, logout, expiry), `authContext.ts` + `useAuth.ts`, `api.ts` (only
+  `/auth/login`, `/auth/register`, `/auth/me`, `/auth/logout`), `permissions.ts` (`hasRole`,
+  `can.*`), `redirect.ts` (`safeNext`, `loginUrl`), `guards.tsx` (`RequireAuth`, `RequireRole`,
+  `GuestOnly`, session pending/error states). `AppRoot.tsx` mounts the provider inside the router.
+- **Pages:** `/prijava` (`LoginForm`), `/registracija` (`RegisterForm`), both in `AuthSplit`
+  (DESIGN.md §12) with the photo `public/images/staza-ka-tremu.jpg` (copied out of
+  `public/prototype/`, credited in the footer line via `photoCredits`). RHF + Zod schemas in
+  `features/auth/schemas.ts` mirror the Engine's validators (limits, email regex, password = 8+
+  chars with a letter and a digit, birth date not in the future, gender enum); server
+  `VALIDATION_ERROR` / `CONFLICT` fields are mapped to Serbian messages on the same inputs.
+- **Login feedback** from the server only: 401 `INVALID_CREDENTIALS` → form alert + "Još N
+  pokušaja…" from `remaining_attempts`, password cleared and focused; 423 `ACCOUNT_LOCKED` →
+  `NoticeBand` with an m:ss countdown from `retry_after_seconds` (clamped to it), submit disabled
+  for that address only; network / 5xx → `errorMessage`. No client attempt counter, no password
+  recovery (not in the contract).
+- **Registration:** grouped fieldsets (Lični podaci, Adresa, Podaci za prijavu), no role field (the
+  Engine forces `hiker`), `password_confirm` stays client-side; 409 → email field + alert with a
+  login link; after 201 an automatic login, or `/prijava?registrovan=1` if that fails.
+- **Navigation by session** (`RootLayout` → `Visitor` = pending / guest / member): header guest
+  buttons or `AccountMenu`, "Objavi stazu" only via `can.createTrail` (author, admin),
+  "Administracija" only for admins, full-screen menu with focus trap and account block, tab bar
+  variants, footer account column → real routes. The mock user, the bell and the fake unread count
+  are gone (bell returns in phase 7). Placeholder pages `/staze/nova` (author) and `/admin`
+  (admin) exist only to carry the guards (`ComingSoonPage`).
+- **Shared additions:** `PasswordField`, `ButtonLinkTo`, `ChoiceGroup`/`ChoiceChip` `inputRef` +
+  `onBlur` (RHF focus on error), `useNow`, empty `FormAlert`/`SuccessStatus` take no space,
+  `scroll-padding-bottom` on phones (tab bar never covers a focused field). DESIGN.md §10 and
+  Navigation updated.
+
+### Security decisions
+
+- **Token in localStorage** (accepted with the plan). Tradeoff: readable by any script that runs
+  on the origin (XSS). Mitigations: no `dangerouslySetInnerHTML`, no third-party scripts, fonts and
+  photos self-hosted, the token is never logged or put in URLs, 60-min lifetime, logout blocklists
+  it on the server. httpOnly cookies would need backend changes (the Engine reads only the
+  `Authorization` header); sessionStorage would log users out in every new tab.
+- **No refresh token** (none in the contract): at expiry the user logs in again and returns to
+  the same page (`next`).
+- `exp` is decoded without verification only to schedule the end of the session (10 s early); the
+  Engine stays the authority. Role and identity come from `GET /auth/me`, never from the token.
+- **Expiry once:** `apiFetch` reports a 401 `UNAUTHORIZED` together with the token it sent; the
+  provider ends the session only if that token is still current, so parallel 401s and late
+  401s from an older token are ignored. Guards and the provider target the same URL
+  (`sessionEnd` = `expired` / `logout`), so there are no redirect loops; logout goes home without
+  the expired notice. A revoked token at startup becomes anonymous silently.
+- **Cache isolation:** login, logout, expiry and a session change in another tab call
+  `queryClient.clear()` before the new user is set.
+- `next` is accepted only as a same-origin path (`safeNext`: no `//`, `/\`, schemes, or auth pages).
+- Frontend guards are convenience only; every permission is enforced by the Engine.
+
+### Routes
+
+`/` home (prototype), `/prijava` and `/registracija` (guests only; signed-in users go to `next`),
+`/staze/nova` (author or admin, placeholder), `/admin` (admin, placeholder), `*` 404. Guests on a
+protected route → `/prijava?next=…`; expired session → `/prijava?next=…&sesija=istekla`; wrong
+role → 403 page inside the layout.
+
+### Verification (2026-12-15)
+
+- `npx tsc -b`, `npm run lint` (oxlint), `npm run build`: pass (main chunk 484 kB / 149 kB gzip;
+  RHF + Zod in a lazy 126 kB chunk loaded only by the auth pages).
+- **Vitest + MSW: 59 tests pass** (47 new: `src/auth/auth.test.tsx`, `redirect.test.ts`,
+  `tokenStorage.test.ts`; helper `src/test/renderApp.tsx` runs the real route table in a memory
+  router). Covered: login success + safe `next`, open-redirect rejection, client validation,
+  invalid credentials with remaining attempts, 423 countdown and its end, network and server
+  errors, registration success (payload, no role) + auto-login, auto-login failure, invalid data,
+  duplicate email, server field mapping, session restore, revoked token, expired token at start,
+  server down while checking (retry), parallel 401s → one redirect, late 401 from an old token,
+  timer expiry, logout (blocklist call, cache cleared), logout with a network failure, account
+  switch cache isolation, guest redirect, role matrix (hiker/author/admin × `/staze/nova`,
+  `/admin`), "Objavi stazu" visibility, signed-in user kept off `/prijava`.
+- **Real Engine** (Flask on :5000 with Postgres + Redis from the dev compose, Vite on :5174 with
+  `VITE_API_URL`, `CLIENT_URL` env override; playwright-cli scripts, throwaway `@example.com`
+  users): guest → `/staze/nova` → login with `next`; registration (client errors, mismatch,
+  success, auto-login, hiker gets 403 on `/staze/nova` and `/admin`, no "Objavi stazu"); account
+  menu + Esc focus return; reload restores the session; `/prijava?next=/admin` while signed in
+  redirects; logout clears the token and the old token then gets 401 from `/auth/me`; duplicate
+  email (409, uppercase variant); 2 wrong passwords → "Još 2 / Još 1 pokušaj", then a correct
+  login works; 3 wrong → 423 band with 15:00 countdown, submit enabled for another address;
+  Engine unreachable → network message; revoked token on reload → silently anonymous; real
+  expiry with `JWT_ACCESS_TOKEN_EXPIRES_MIN=1` → redirect after ~50 s to
+  `/prijava?next=%2Fstaze%2Fnova&sesija=istekla`, logging in again returns to `/staze/nova`.
+  Console: only the browser's own resource lines for the expected 401/423/refused responses.
+- **Only with MSW:** author and admin roles (no admin credentials available locally, the admin
+  password lives in the backend `.env`, and role requests are 501), 5xx responses, parallel and
+  late 401s, `/auth/me` failing while restoring.
+- Screenshots 1440, 1280, 390, 320 (`.prototype-shots/phase2/`): login, registration with errors,
+  lockout, account menu, phone menu, guest home; no horizontal overflow. Home page `<main>`:
+  0 differences in 907 elements at 1440 against the phase 1 baseline; at 390 only the fixed tab
+  bar icons differ (intended).
+- Web Design Guidelines audit of the auth pages and navigation: fixed tab bar could cover a
+  focused field (→ `scroll-padding-bottom`), `autoComplete="off"` on the street number.
+
 ## Backend status relevant to the UI (checked in `backend/app/api/*.py`)
 
 Working: auth (register/login/logout/me), `/users/me` + password, trails list/detail/CRUD,
@@ -142,7 +242,8 @@ IMPLEMENTATION_PLAN.md §1.
 
 ## Pages and routes
 
-Router (phase 1): `/` = the prototype home page, `*` = 404. Home sections (`npm run dev` in `frontend/`),
+Router: `/` = the prototype home page, `/prijava`, `/registracija`, `/staze/nova` and `/admin`
+(placeholders behind guards), `*` = 404 (phase 2 routes above). Home sections (`npm run dev` in `frontend/`),
 sections: `#vrh` hero (search + difficulty chips feed the register), `#popularne`, `#pretraga` (trail register + filters), `#staza-12` (trail detail + weather
 states), `#prelasci` (transit form). Header/footer links to other pages are placeholders.
 
@@ -163,9 +264,16 @@ antialiasing noise (≤ 409 scattered pixels, max channel difference 10/255).
 ## Known issues / open
 
 - `.env.example` missing (see Environment); without `.env` every API call shows the config error.
-- Header/footer/tab-bar links are still `#` anchors and the header shows the mock user (phase 2–3).
-- Phase 1 components (dialog, states, pagination, toast) have no real consumer yet; first use in phase 2.
-- Filters not in URL; mobile menu has no focus trap (do in real implementation).
+- Header main nav and tab bar still point at home anchors (`/#staze`, `/#popularne`, `/#autori`,
+  `/#prelasci`); `#autori` does not exist on the home page yet and "Moji prelasci" is shown to
+  guests (phase 3–4 replace them with real routes).
+- `/staze/nova` and `/admin` are placeholders (phases 5 and 8); no profile, journal or role-request
+  pages yet, so the account menu offers only logout (and Administracija for admins).
+- Author/admin behaviour verified only with MSW (see phase 2 verification).
+- Dialog, pagination and toast have no real consumer yet.
+- Filters not in URL (phase 3).
+- After the role changes (admin decision) the client refetches `/auth/me` only on the next
+  session check; the realtime refetch comes with phase 7.
 - No PR yet: GitHub CLI is not installed and the GitHub connector failed to authenticate. Open it
   from https://github.com/kukicl03/Traily/pull/new/feature/nemanja-frontend (body draft:
   `.prototype-shots/PR_BODY.md`, local only).
@@ -174,18 +282,18 @@ antialiasing noise (≤ 409 scattered pixels, max channel difference 10/255).
 
 ## Git
 
-Branch `feature/nemanja-frontend`, pushed and in sync with origin. Commits: `0236975` = prototype +
+Branch `feature/nemanja-frontend`, one commit ahead of origin (`c249c2a`, not pushed). Commits: `0236975` = prototype +
 redesign + docs; `e8171a8` = design-system finalization and component extraction.
-Uncommitted: `IMPLEMENTATION_PLAN.md`, this file, and all of phase 1 (2026-12-15). `../.claude/skills/` and `../skills-lock.json` are excluded locally
+Phase 1 and the plan committed as `c249c2a` (not pushed). Uncommitted: all of phase 2. `../.claude/skills/` and `../skills-lock.json` are excluded locally
 via `.git/info/exclude` (frontend tooling, not shared with the team). Do not commit or push without
 permission.
 
 ## Remaining tasks
 
-1. Commit the planning docs and phase 1 (with permission); open the PR to `main`.
+1. Commit phase 2 (with permission); push and open the PR to `main` when asked.
 2. Phases 1–9 from [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) §13, in order
    1 → 2 → (3, 4) → 5 → 6 → 7 → 8 → 9.
-3. Known issues above (URL filters → phase 3, focus trap → phase 2, date format).
+3. Known issues above (URL filters → phase 3, nav anchors → phases 3–4, date format).
 4. Open decision before phase 3: popular trails / top authors while the routes return 501
    (neutral panel by default, or a labelled `GET /trails?sort=rating` stand-in). Token in
    `localStorage` and the new dependencies (plan §2) were accepted with the plan.
@@ -200,10 +308,7 @@ type unspecified (typed `string | number`).
 
 ## Next step
 
-**Phase 2: authentication and authorization** (IMPLEMENTATION_PLAN.md §6, §13). `tokenStorage`
-(localStorage + `exp`), `AuthProvider` (`['me']` query, `setAccessTokenProvider`, subscribe to
-`onSessionExpired`, expiry timer, logout → `POST /auth/logout` + `queryClient.clear()`), guards
-(`RequireAuth`, `RequireRole`, `RedirectIfAuthed`), `permissions.ts`, `/prijava` and `/registracija`
-(split layout, RHF + Zod, 401 remaining attempts, 423 countdown, auto-login after register),
-header account menu with the real user, mobile menu focus trap. Run Taste + Frontend Design first
-for the auth pages; test with RTL + MSW and Playwright against the real Engine (`flask seed`).
+**Phase 3: homepage and trail discovery integration** (IMPLEMENTATION_PLAN.md §13): replace
+`src/prototype/` data on the home page with `GET /trails` (+ mountain ranges), the trail register
+with filters in the URL, popular trails / top authors per the open 501 decision, real nav targets
+for "Staze" / "Popularne" / "Autori". Keep the approved home composition; compare before/after.

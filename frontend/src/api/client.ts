@@ -4,10 +4,12 @@
 // - Base URL from VITE_API_URL (`config/env.ts`), never hardcoded.
 // - JSON in/out by default; `FormData` bodies are sent as multipart (image upload, API.md §4);
 //   `responseType: 'blob'` for the PDF report download (API.md §5).
-// - Bearer token from a provider that the auth layer registers (phase 2); none until then.
+// - Bearer token from the provider the auth layer registers (`auth/AuthProvider.tsx`).
+// - A 401 UNAUTHORIZED on a request that carried a token emits `sessionExpired(token)`.
 // - Every failure becomes an `ApiError` (see `errors.ts`); 204 resolves to `undefined`.
 import { env } from '../config/env'
-import { ApiError, errorFromBody } from './errors'
+import { ApiError, errorFromBody, isUnauthorized } from './errors'
+import { emitSessionExpired } from './sessionEvents'
 
 type QueryValue = string | number | boolean | null | undefined
 export type QueryParams = Record<string, QueryValue>
@@ -21,6 +23,11 @@ export interface ApiRequestOptions {
   /** Pass TanStack Query's `signal` so abandoned requests are cancelled. */
   signal?: AbortSignal
   responseType?: 'json' | 'blob'
+  /**
+   * Token for this one request instead of the provider's. Used by logout, which must still
+   * authenticate while the local session is being torn down.
+   */
+  token?: string | null
 }
 
 let getAccessToken: () => string | null = () => null
@@ -46,7 +53,7 @@ export async function apiFetch<T>(path: string, options: ApiRequestOptions = {})
   const url = buildUrl(path, query)
 
   const headers = new Headers({ Accept: responseType === 'blob' ? '*/*' : 'application/json' })
-  const token = getAccessToken()
+  const token = options.token !== undefined ? options.token : getAccessToken()
   if (token) headers.set('Authorization', `Bearer ${token}`)
 
   let payload: BodyInit | undefined
@@ -68,7 +75,10 @@ export async function apiFetch<T>(path: string, options: ApiRequestOptions = {})
 
   if (!response.ok) {
     const errorBody = await response.json().catch(() => null)
-    throw errorFromBody(response.status, errorBody)
+    const error = errorFromBody(response.status, errorBody)
+    // Only a request that carried a token can end a session; anonymous 401s are plain errors.
+    if (token && isUnauthorized(error)) emitSessionExpired(token)
+    throw error
   }
 
   if (response.status === 204) return undefined as T

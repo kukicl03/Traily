@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ReactNode, Ref } from 'react'
 
 const base =
   'inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-pill border font-semibold text-forest transition-colors ' +
@@ -19,13 +19,25 @@ interface ChoiceChipProps {
   onSelect: () => void
   children: ReactNode
   density?: keyof typeof density
+  /** For form libraries: lets the group be focused when it has an error. */
+  inputRef?: Ref<HTMLInputElement>
+  onBlur?: () => void
 }
 
 /** One option of a single-choice group: a native radio drawn as a pill (DESIGN.md, Chips). */
-export function ChoiceChip({ name, value, checked, onSelect, children, density: d = 'default' }: ChoiceChipProps) {
+export function ChoiceChip({ name, value, checked, onSelect, children, density: d = 'default', inputRef, onBlur }: ChoiceChipProps) {
   return (
     <label className={`${base} ${density[d]}`}>
-      <input type="radio" name={name} value={value} checked={checked} onChange={onSelect} className="sr-only" />
+      <input
+        ref={inputRef}
+        type="radio"
+        name={name}
+        value={value}
+        checked={checked}
+        onChange={onSelect}
+        onBlur={onBlur}
+        className="sr-only"
+      />
       {children}
     </label>
   )

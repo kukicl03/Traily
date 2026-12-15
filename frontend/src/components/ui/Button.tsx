@@ -1,4 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react'
+import { Link } from 'react-router'
 
 type Variant = 'primary' | 'secondary' | 'tertiary' | 'inverse' | 'lime' | 'ghost-paper'
 
@@ -51,5 +52,21 @@ export function ButtonLink({
       {icon}
       {children}
     </a>
+  )
+}
+
+/** Same look as ButtonLink, for routes inside the app (client-side navigation). */
+export function ButtonLinkTo({
+  variant = 'secondary',
+  icon,
+  children,
+  className = '',
+  ...rest
+}: CommonProps & ComponentProps<typeof Link>) {
+  return (
+    <Link className={`${base} ${variants[variant]} ${className}`} {...rest}>
+      {icon}
+      {children}
+    </Link>
   )
 }
