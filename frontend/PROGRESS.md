@@ -20,7 +20,7 @@ Last updated 2026-12-15. Read with [CLAUDE.md](CLAUDE.md) (rules, skills workflo
 | Design-system finalization committed (`e8171a8`) and pushed | done 2026-12-15 |
 | Frontend architecture and phased implementation plan, written to [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) | approved 2026-12-15 |
 | Phase 1: application foundation (IMPLEMENTATION_PLAN.md §13) | done 2026-12-15, committed `c249c2a` |
-| Phase 2: authentication and authorization | done 2026-12-15, uncommitted (awaiting approval) |
+| Phase 2: authentication and authorization | done 2026-12-15, committed `d8083db`, pushed; PR to `main` opened |
 | Phases 3–9 | not started; next: phase 3 (homepage and trail discovery integration) |
 
 ## Approved design decisions (details in DESIGN.md)
@@ -282,15 +282,15 @@ antialiasing noise (≤ 409 scattered pixels, max channel difference 10/255).
 
 ## Git
 
-Branch `feature/nemanja-frontend`, one commit ahead of origin (`c249c2a`, not pushed). Commits: `0236975` = prototype +
+Branch `feature/nemanja-frontend`, pushed: `c249c2a` = phase 1 + plan, `d8083db` = phase 2. Commits: `0236975` = prototype +
 redesign + docs; `e8171a8` = design-system finalization and component extraction.
-Phase 1 and the plan committed as `c249c2a` (not pushed). Uncommitted: all of phase 2. `../.claude/skills/` and `../skills-lock.json` are excluded locally
+`../.claude/skills/` and `../skills-lock.json` are excluded locally
 via `.git/info/exclude` (frontend tooling, not shared with the team). Do not commit or push without
 permission.
 
 ## Remaining tasks
 
-1. Commit phase 2 (with permission); push and open the PR to `main` when asked.
+1. Review and merge the PR `feature/nemanja-frontend` → `main` (team).
 2. Phases 1–9 from [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) §13, in order
    1 → 2 → (3, 4) → 5 → 6 → 7 → 8 → 9.
 3. Known issues above (URL filters → phase 3, nav anchors → phases 3–4, date format).
