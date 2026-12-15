@@ -9,6 +9,11 @@ lerna-debug.log*
 
 node_modules
 dist
+
+# Environment (copy the keys from PROGRESS.md "Environment"; never commit real values)
+.env
+.env.*
+!.env.example
 dist-ssr
 *.local
 

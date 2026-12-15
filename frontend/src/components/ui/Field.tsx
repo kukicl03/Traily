@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react'
+import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
 import { ChevronDown, CircleAlert } from 'lucide-react'
 import { ChoiceChip } from './Chip'
 
@@ -161,5 +161,30 @@ export function Checkbox({ label, ...rest }: CheckboxProps) {
         {label}
       </label>
     </div>
+  )
+}
+
+interface TextAreaFieldProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'id'> {
+  label: string
+  help?: string
+  error?: string
+  optional?: boolean
+  hideLabel?: boolean
+}
+
+/** Multi-line text (comment text, equipment, rejection reason). Same shell as TextField. */
+export function TextAreaField({ label, help, error, optional, hideLabel, rows = 4, className = '', ...rest }: TextAreaFieldProps) {
+  const id = useId()
+  return (
+    <FieldShell id={id} label={label} help={help} error={error} optional={optional} hideLabel={hideLabel}>
+      <textarea
+        id={id}
+        rows={rows}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy(id, help, error)}
+        className={`${control} border-field py-3 leading-[1.5] ${className}`}
+        {...rest}
+      />
+    </FieldShell>
   )
 }

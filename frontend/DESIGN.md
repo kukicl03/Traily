@@ -231,6 +231,15 @@ copying it.
 | `AltitudeRuler` | `trail/AltitudeRuler.tsx` | altitude scale, `paper` / `forest` tone |
 | `TopoSurface` | `trail/TopoSurface.tsx` | no-photo surface |
 | `WeatherPanel` | `weather/WeatherPanel.tsx` | summit weather |
+| `TextAreaField` | `ui/Field.tsx` | multi-line text, same shell as `TextField` |
+| `Dialog`, `ConfirmDialog` | `ui/Dialog.tsx` | native `<dialog>` modal: Paper, hairline, `rounded-ui`, `shadow-float`, Ink/40 backdrop; Fraunces `text-h3` title; actions right-aligned (stacked on phones); confirm focuses "Odustani" first |
+| `Pagination` | `ui/Pagination.tsx` | pill page buttons, current page solid Forest; phones show arrows + "Strana X od Y" |
+| `StatePanel`, `EmptyState`, `ErrorState`, `NotAvailable` | `feedback/*` | the states of section 11: hairline above, Fraunces `text-h3`, one sentence, one action |
+| `Skeleton`, `SkeletonText`, `LoadingRegion`, `TrailRowsSkeleton` | `feedback/Skeleton.tsx` | Stone pulse blocks; the region carries `aria-busy` and the spoken status |
+| `SuccessStatus`, `FormAlert` | `feedback/SuccessStatus.tsx` | inline success (`success-bg`) and form-level error (`danger` hairline on white) |
+| `QueryState` | `feedback/QueryState.tsx` | maps a query to loading / error / 501 / empty / success |
+| `PageMessage` | `feedback/PageMessage.tsx` | whole-page message (404, route error) with one h1 and one action |
+| `AppToaster` | `app/AppToaster.tsx` | Sonner, unstyled + tokens: Paper toast, hairline, `shadow-float`; real-time events only |
 
 ### Navigation
 
