@@ -1,21 +1,34 @@
-// Rating summary and comments (API.md §6). Read only: the comment form plugs in through `action`,
-// the rating control through `ratingAction` (with `can.rateTrail`).
+// Rating and comments (API.md §6). Everyone reads; a signed-in user rates, writes a comment and
+// deletes their own (`can.manageOwn`). The contract has no editing of comments.
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Star } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useState } from 'react'
+import { MessageSquarePlus, Star, Trash2 } from 'lucide-react'
+import { useLocation } from 'react-router'
+import { isApiError } from '../../api/errors'
+import { can } from '../../auth/permissions'
+import { loginUrl } from '../../auth/redirect'
+import { useAuth } from '../../auth/useAuth'
+import { errorMessage } from '../../i18n/errors'
 import { formatDate, formatDecimal, formatInt, plural } from '../../lib/format'
 import type { Comment, TrailDetail } from '../../types/api'
 import { EmptyState } from '../../components/feedback/EmptyState'
 import { QueryState } from '../../components/feedback/QueryState'
 import { LoadingRegion, SkeletonText } from '../../components/feedback/Skeleton'
+import { SuccessStatus } from '../../components/feedback/SuccessStatus'
 import { Avatar } from '../../components/ui/Avatar'
+import { Button, ButtonLinkTo } from '../../components/ui/Button'
+import { ConfirmDialog } from '../../components/ui/Dialog'
 import { Pagination } from '../../components/ui/Pagination'
 import { SectionHeading } from '../../components/ui/SectionHeading'
+import { commentDraft, readDraft } from '../../lib/useUnsavedGuard'
+import { useDeleteComment } from '../trails/mutations'
 import { trailCommentsQuery } from '../trails/queries'
+import { CommentForm } from './CommentForm'
+import { RatingControl } from './RatingControl'
 import { UserPhoto } from './UserPhoto'
 import { usePagedList } from './usePagedList'
 
-function RatingSummary({ trail, action }: { trail: TrailDetail; action?: ReactNode }) {
+function RatingSummary({ trail }: { trail: TrailDetail }) {
   return (
     <div className="border-t-2 border-forest pt-5">
       <h3 className="text-caption font-bold text-forest">Prosečna ocena</h3>
@@ -32,17 +45,14 @@ function RatingSummary({ trail, action }: { trail: TrailDetail; action?: ReactNo
           </p>
         </>
       )}
-      {trail.my_rating !== null && (
-        <p className="tnum mt-3 border-t border-line pt-3 text-small">
-          Vaša ocena: <span className="font-bold">{trail.my_rating}</span>
-        </p>
-      )}
-      {action && <div className="mt-5">{action}</div>}
+      <div className="mt-5 border-t border-line pt-5">
+        <RatingControl trail={trail} />
+      </div>
     </div>
   )
 }
 
-function CommentItem({ comment }: { comment: Comment }) {
+function CommentItem({ comment, onDelete }: { comment: Comment; onDelete?: () => void }) {
   const name = `${comment.user.first_name} ${comment.user.last_name}`
   return (
     <li className="py-7 first:pt-0">
@@ -62,31 +72,84 @@ function CommentItem({ comment }: { comment: Comment }) {
           label={`Fotografija uz komentar „${comment.title}“, ${name}`}
           className="mt-4 aspect-[3/2] w-full max-w-[420px]"
         />
+        {onDelete && (
+          <Button
+            variant="tertiary"
+            className="mt-2 -ml-2 text-small"
+            icon={<Trash2 aria-hidden className="size-4" />}
+            aria-label={`Obriši komentar „${comment.title}“`}
+            onClick={onDelete}
+          >
+            Obriši
+          </Button>
+        )}
       </article>
     </li>
   )
 }
 
-interface TrailCommentsProps {
-  trail: TrailDetail
-  action?: ReactNode
-  ratingAction?: ReactNode
-}
-
-export function TrailComments({ trail, action, ratingAction }: TrailCommentsProps) {
+export function TrailComments({ trail }: { trail: TrailDetail }) {
+  const { status, user } = useAuth()
+  const { pathname } = useLocation()
   const { page, changePage, top } = usePagedList()
+  const [opened, setOpened] = useState(false)
+  // Back from the login page with an unfinished comment: the form is open again.
+  const [unfinished, setUnfinished] = useState(() => readDraft(commentDraft(user?.id, trail.id)) !== null)
+  const writing = status === 'authenticated' && (opened || unfinished)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState<Comment | null>(null)
+  const remove = useDeleteComment(trail.id)
   const query = useQuery({ ...trailCommentsQuery(trail.id, page), placeholderData: keepPreviousData })
+
+  const closeForm = () => {
+    setOpened(false)
+    setUnfinished(false)
+  }
+  const finish = (text: string, toPage: number) => {
+    setNotice(text)
+    // After a dialog has closed: behind it the page is inert and takes no focus.
+    window.setTimeout(() => changePage(toPage))
+  }
+  const confirmDelete = () => {
+    if (!deleting) return
+    remove.mutate(deleting.id, {
+      onSuccess: () => {
+        setDeleting(null)
+        // The last comment of the last page: show the page before it.
+        finish('Komentar je obrisan.', query.data?.items.length === 1 && page > 1 ? page - 1 : page)
+      },
+    })
+  }
+  const deleteError =
+    isApiError(remove.error) && remove.error.code === 'FORBIDDEN'
+      ? 'Možete brisati samo svoje komentare.'
+      : remove.error && errorMessage(remove.error)
 
   return (
     <section id="komentari" aria-labelledby="komentari-naslov" className="py-14 md:py-20">
       <div className="wrap">
         <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
           <SectionHeading id="komentari-naslov">Ocene i komentari</SectionHeading>
-          {action}
+          {status === 'authenticated'
+            ? !writing && (
+                <Button
+                  variant="primary"
+                  icon={<MessageSquarePlus aria-hidden className="size-4" />}
+                  onClick={() => {
+                    setNotice(null)
+                    setOpened(true)
+                  }}
+                >
+                  Ostavi komentar
+                </Button>
+              )
+            : status !== 'restoring' && (
+                <ButtonLinkTo to={loginUrl(`${pathname}#komentari`)}>Prijavite se da ostavite komentar</ButtonLinkTo>
+              )}
         </div>
         <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-10 md:mt-10 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-16">
           <div className="lg:col-start-2 lg:row-start-1">
-            <RatingSummary trail={trail} action={ratingAction} />
+            <RatingSummary trail={trail} />
           </div>
           <div
             ref={top}
@@ -94,8 +157,22 @@ export function TrailComments({ trail, action, ratingAction }: TrailCommentsProp
             role="group"
             aria-label="Komentari"
             aria-busy={query.isPlaceholderData}
-            className="focus:outline-none lg:col-start-1 lg:row-start-1"
+            className="scroll-mt-28 focus:outline-none lg:col-start-1 lg:row-start-1"
           >
+            <SuccessStatus className="mb-6 w-fit">{notice}</SuccessStatus>
+            {writing && (
+              <CommentForm
+                trailId={trail.id}
+                onCancel={() => {
+                  closeForm()
+                  window.setTimeout(() => top.current?.focus({ preventScroll: true }))
+                }}
+                onSaved={() => {
+                  closeForm()
+                  finish('Komentar je objavljen.', 1)
+                }}
+              />
+            )}
             <QueryState
               query={query}
               feature="Komentari"
@@ -118,7 +195,18 @@ export function TrailComments({ trail, action, ratingAction }: TrailCommentsProp
                 <>
                   <ul className={`divide-y divide-line transition-opacity ${query.isPlaceholderData ? 'opacity-60' : ''}`}>
                     {data.items.map((c) => (
-                      <CommentItem key={c.id} comment={c} />
+                      <CommentItem
+                        key={c.id}
+                        comment={c}
+                        onDelete={
+                          can.manageOwn(user, c)
+                            ? () => {
+                                remove.reset()
+                                setDeleting(c)
+                              }
+                            : undefined
+                        }
+                      />
                     ))}
                   </ul>
                   <Pagination
@@ -134,6 +222,22 @@ export function TrailComments({ trail, action, ratingAction }: TrailCommentsProp
           </div>
         </div>
       </div>
+      {deleting && (
+        <ConfirmDialog
+          open
+          onClose={() => !remove.isPending && setDeleting(null)}
+          onConfirm={confirmDelete}
+          title="Brisanje komentara"
+          description={
+            <>
+              Komentar <span className="font-bold wrap-break-word text-ink">„{deleting.title}“</span> biće trajno obrisan.
+            </>
+          }
+          confirmLabel={remove.isPending ? 'Brišemo…' : 'Obriši komentar'}
+          pending={remove.isPending}
+          error={deleteError ? `Komentar nije obrisan. ${deleteError}` : undefined}
+        />
+      )}
     </section>
   )
 }

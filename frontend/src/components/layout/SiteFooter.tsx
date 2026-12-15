@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { paths } from '../../app/paths'
 import { Logo } from '../ui/Logo'
 import { DemoDataNote } from './DemoDataNote'
+import type { Visitor } from './navigation'
 
 interface Credit {
   title: string
@@ -23,19 +24,25 @@ const columns = [
       { href: '/#prelasci', label: 'Beleženje prelaska' },
     ],
   },
-  {
-    title: 'Nalog',
-    links: [
-      { href: paths.login, label: 'Prijava' },
-      { href: paths.register, label: 'Registracija' },
-    ],
-  },
 ]
+
+const accountColumn = (member: boolean) => ({
+  title: 'Nalog',
+  links: member
+    ? [
+        { href: paths.profile, label: 'Moj profil' },
+        { href: paths.journal, label: 'Moji prelasci' },
+      ]
+    : [
+        { href: paths.login, label: 'Prijava' },
+        { href: paths.register, label: 'Registracija' },
+      ],
+})
 
 const footerLink =
   'inline-flex min-h-11 items-center text-paper underline decoration-transparent underline-offset-4 transition-colors hover:decoration-current'
 
-export function SiteFooter({ credits }: { credits: Credit[] }) {
+export function SiteFooter({ credits, visitor }: { credits: Credit[]; visitor: Visitor }) {
   return (
     <footer className="bg-ink pb-20 text-paper md:pb-0">
       <div className="wrap grid grid-cols-2 gap-x-6 gap-y-10 py-14 md:grid-cols-[1.4fr_repeat(3,1fr)] md:py-16">
@@ -47,7 +54,7 @@ export function SiteFooter({ credits }: { credits: Credit[] }) {
             Staze srpskih planina, dnevnik prelazaka i prognoza za najvišu tačku svake staze.
           </p>
         </div>
-        {columns.map((col) => (
+        {[...columns, accountColumn(visitor.kind === 'member')].map((col) => (
           <nav key={col.title} aria-label={col.title}>
             <h2 className="text-caption font-bold text-lime">{col.title}</h2>
             <ul className="mt-3 flex flex-col">

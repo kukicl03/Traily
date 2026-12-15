@@ -5,8 +5,10 @@ import { useCallback, useEffect, useRef } from 'react'
 import { useBlocker } from 'react-router'
 import { tokenStorage } from '../auth/tokenStorage'
 
-/** Draft of a trail (other forms name their own). */
+/** Names of the copies: one per user and subject. */
 export const draftKey = (userId: number, trailId?: number) => `traily:nacrt-staze:${userId}:${trailId ?? 'nova'}`
+
+export const commentDraft = (userId: number | undefined, trailId: number) => `traily:nacrt-komentara:${userId}:${trailId}`
 
 export function readDraft<T>(key: string): T | null {
   try {
@@ -27,13 +29,15 @@ export function clearDraft(key: string) {
 
 interface Options {
   dirty: boolean
-  draft: string
+  /** Name of the copy; null for personal data, which is never written to the browser's storage. */
+  draft: string | null
   getValues: () => unknown
   /** The user is logging out: leave nothing behind on a shared computer. */
   loggingOut: boolean
 }
 
-export function useUnsavedGuard({ dirty, draft, getValues, loggingOut }: Options) {
+/** Only the copy: for a form in a dialog, which asks about leaving on its own. */
+export function useDraftCopy({ dirty, draft, getValues, loggingOut }: Options) {
   /** Set once leaving is fine: saved, or the user chose to leave. */
   const released = useRef(false)
   const latest = useRef({ dirty, loggingOut, getValues })
@@ -41,33 +45,11 @@ export function useUnsavedGuard({ dirty, draft, getValues, loggingOut }: Options
     latest.current = { dirty, loggingOut, getValues }
   })
 
-  const blocker = useBlocker(
-    useCallback(
-      ({ currentLocation, nextLocation }) =>
-        dirty &&
-        !released.current &&
-        !latest.current.loggingOut &&
-        // An expired session leaves for the login page without asking; the draft is kept.
-        tokenStorage.get() !== null &&
-        currentLocation.pathname !== nextLocation.pathname,
-      [dirty],
-    ),
-  )
-
-  useEffect(() => {
-    if (!dirty) return
-    const ask = (e: BeforeUnloadEvent) => {
-      if (!released.current) e.preventDefault()
-    }
-    window.addEventListener('beforeunload', ask)
-    return () => window.removeEventListener('beforeunload', ask)
-  }, [dirty])
-
   // Unmounted without being released: the route guard took the page away (expired session).
   useEffect(
     () => () => {
       const { dirty: unsaved, loggingOut: leaving, getValues: values } = latest.current
-      if (!unsaved || leaving || released.current) return
+      if (!draft || !unsaved || leaving || released.current) return
       try {
         sessionStorage.setItem(draft, JSON.stringify(values()))
       } catch {
@@ -79,8 +61,37 @@ export function useUnsavedGuard({ dirty, draft, getValues, loggingOut }: Options
 
   const release = useCallback(() => {
     released.current = true
-    clearDraft(draft)
+    if (draft) clearDraft(draft)
   }, [draft])
+
+  return { released, latest, release }
+}
+
+export function useUnsavedGuard(options: Options) {
+  const { dirty, draft } = options
+  const { released, latest, release } = useDraftCopy(options)
+
+  const blocker = useBlocker(
+    useCallback(
+      ({ currentLocation, nextLocation }) =>
+        dirty &&
+        !released.current &&
+        !latest.current.loggingOut &&
+        // An expired session leaves for the login page without asking; the draft is kept.
+        tokenStorage.get() !== null &&
+        currentLocation.pathname !== nextLocation.pathname,
+      [dirty, released, latest],
+    ),
+  )
+
+  useEffect(() => {
+    if (!dirty) return
+    const ask = (e: BeforeUnloadEvent) => {
+      if (!released.current) e.preventDefault()
+    }
+    window.addEventListener('beforeunload', ask)
+    return () => window.removeEventListener('beforeunload', ask)
+  }, [dirty, released])
 
   return {
     asking: blocker.state === 'blocked',
@@ -91,6 +102,6 @@ export function useUnsavedGuard({ dirty, draft, getValues, loggingOut }: Options
     },
     release,
     /** Throws the copy away but keeps guarding what is typed next. */
-    discard: () => clearDraft(draft),
+    discard: () => draft && clearDraft(draft),
   }
 }

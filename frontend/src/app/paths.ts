@@ -14,6 +14,7 @@ export const paths = {
   journal: '/dnevnik',
   favorites: '/omiljene',
   followed: '/pracene',
+  becomeAuthor: '/postani-autor',
   notifications: '/obavestenja',
   admin: '/admin',
   adminUsers: '/admin/korisnici',

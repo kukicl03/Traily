@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router'
-import { LogIn, Map, Search, User, UserPlus } from 'lucide-react'
+import { Footprints, LogIn, Map, Search, User, UserPlus } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { paths } from '../../app/paths'
 import { inTrails, searchHref } from './navigation'
@@ -38,7 +38,7 @@ export function MobileTabBar({ visitor, accountOpen, onAccountClick }: TabBarPro
       aria-label="Brza navigacija"
       className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper pb-[env(safe-area-inset-bottom)] md:hidden"
     >
-      <ul className={`grid ${visitor.kind === 'guest' ? 'grid-cols-4' : 'grid-cols-3'}`}>
+      <ul className="grid grid-cols-4">
         <li>
           <TabLink to={paths.trails} label="Staze" icon={Map} current={inTrails(pathname)} />
         </li>
@@ -54,6 +54,11 @@ export function MobileTabBar({ visitor, accountOpen, onAccountClick }: TabBarPro
               <TabLink to={paths.register} label="Registracija" icon={UserPlus} current={pathname === paths.register} />
             </li>
           </>
+        )}
+        {visitor.kind === 'member' && (
+          <li>
+            <TabLink to={paths.journal} label="Prelasci" icon={Footprints} current={pathname === paths.journal} />
+          </li>
         )}
         {visitor.kind === 'member' && (
           <li>

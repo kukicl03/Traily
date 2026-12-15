@@ -1,26 +1,34 @@
 // Toast host (Sonner), styled only with design tokens. Per DESIGN.md §11, toasts are reserved for
-// real-time events (new transit on a followed trail, storm warning, role decision); request
-// errors and confirmations render inline in their view. Show toasts through `app/toast.ts`.
+// real-time events (new transit on a followed trail, storm warning, role decision, role request);
+// request errors and confirmations render inline in their view. Show toasts through `app/toast.tsx`.
+// Inside the router (AppRoot), because toasts carry links.
+import { X } from 'lucide-react'
 import { Toaster } from 'sonner'
 
 export function AppToaster() {
   return (
     <Toaster
       position="bottom-right"
-      containerAriaLabel="Obaveštenja u realnom vremenu"
+      // Sonner sets a system font on its list.
+      className="font-sans!"
+      containerAriaLabel="Obaveštenja uživo"
       // Above the phone tab bar (56 px + safe area).
       mobileOffset={{ bottom: 'calc(72px + env(safe-area-inset-bottom))' }}
       visibleToasts={3}
+      closeButton
+      icons={{ close: <X aria-hidden className="size-4" /> }}
       toastOptions={{
         unstyled: true,
+        closeButtonAriaLabel: 'Zatvori obaveštenje',
         classNames: {
           toast:
-            'flex w-full items-start gap-3 rounded-ui border border-line bg-paper p-4 text-ink shadow-float md:w-[356px]',
+            'flex w-full items-start gap-3 rounded-ui border border-line bg-paper py-3 pr-12 pl-4 text-ink shadow-float md:w-[356px]',
+          content: 'min-w-0 flex-1',
           title: 'text-small font-bold text-forest',
           description: 'mt-0.5 text-caption text-ink-muted',
-          icon: 'mt-0.5 text-forest',
-          actionButton:
-            'ml-auto min-h-11 shrink-0 rounded-pill bg-forest px-4 text-caption font-semibold text-paper hover:bg-forest-deep',
+          icon: 'mt-0.5 shrink-0 text-forest',
+          closeButton:
+            'absolute top-0.5 right-0.5 grid size-11 place-items-center rounded-pill text-ink-muted hover:text-ink',
         },
       }}
     />

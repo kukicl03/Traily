@@ -1,6 +1,7 @@
 // `/staze/:id`. Four independent requests start together (trail, weather, crossings, comments);
 // only the trail itself decides whether there is a page, the others fail inside their own section.
 import { usePrefetchQuery, useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 import { useParams } from 'react-router'
 import { isApiError, isNotImplemented } from '../api/errors'
 import { paths } from '../app/paths'
@@ -57,6 +58,7 @@ function TrailDetails({ id }: { id: number }) {
   // here renders the page again, so the queries below are asked for the new visitor.
   useAuth()
   const notice = useNotice()
+  const [recording, setRecording] = useState(false)
   const trail = useQuery(trailDetailQuery(id))
   const weather = useQuery(trailWeatherQuery(id))
   usePrefetchQuery(trailTransitsQuery(id, 1))
@@ -80,7 +82,7 @@ function TrailDetails({ id }: { id: number }) {
             </div>
             <header className={headerCell}>
               <SuccessStatus className="mb-3 w-fit">{notice}</SuccessStatus>
-              <TrailHeader trail={t} />
+              <TrailHeader trail={t} onRecord={() => setRecording(true)} />
             </header>
             <div className={asideCell}>
               <TrailMedia trail={t} alt={`${t.name}, ${t.mountain_range.name}`} priority className="aspect-[3/2]" />
@@ -96,7 +98,7 @@ function TrailDetails({ id }: { id: number }) {
               <TrailPreparation trail={t} />
             </div>
           </div>
-          <TrailTransits trailId={t.id} />
+          <TrailTransits trail={t} recording={recording} onRecordingChange={setRecording} />
           <TrailComments trail={t} />
         </article>
       </>

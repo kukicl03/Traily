@@ -25,7 +25,7 @@ export function todayIso(now = new Date()): string {
   return local.toISOString().slice(0, 10)
 }
 
-function isIsoDate(value: string): boolean {
+export function isIsoDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
   const [y, m, d] = value.split('-').map(Number)
   const date = new Date(Date.UTC(y, m - 1, d))
@@ -41,20 +41,29 @@ export type LoginValues = z.infer<typeof loginSchema>
 
 export const GENDERS = ['male', 'female', 'other'] as const satisfies readonly Gender[]
 
+/** The same on registration and on the profile. */
+const personalFields = {
+  first_name: text('Unesite ime.', 80),
+  last_name: text('Unesite prezime.', 80),
+  birth_date: z
+    .string()
+    .min(1, 'Unesite datum rođenja.')
+    .refine(isIsoDate, 'Unesite ispravan datum rođenja.')
+    .refine((v) => v <= todayIso(), 'Datum rođenja ne može biti u budućnosti.'),
+  gender: z.enum(GENDERS, { error: 'Izaberite pol.' }),
+  country: text('Unesite državu.', 80),
+  street: text('Unesite ulicu.', 120),
+  street_number: text('Unesite broj.', 20),
+  email,
+}
+
+/** Body of PUT /users/me. */
+export const profileSchema = z.object({ ...personalFields, profile_image_url: z.string().nullable() })
+export type ProfileValues = z.infer<typeof profileSchema>
+
 export const registerSchema = z
   .object({
-    first_name: text('Unesite ime.', 80),
-    last_name: text('Unesite prezime.', 80),
-    birth_date: z
-      .string()
-      .min(1, 'Unesite datum rođenja.')
-      .refine(isIsoDate, 'Unesite ispravan datum rođenja.')
-      .refine((v) => v <= todayIso(), 'Datum rođenja ne može biti u budućnosti.'),
-    gender: z.enum(GENDERS, { error: 'Izaberite pol.' }),
-    country: text('Unesite državu.', 80),
-    street: text('Unesite ulicu.', 120),
-    street_number: text('Unesite broj.', 20),
-    email,
+    ...personalFields,
     // Whitespace in a password is significant (the Engine does not trim it either).
     password: z
       .string()

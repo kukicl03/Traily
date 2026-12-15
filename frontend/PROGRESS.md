@@ -24,7 +24,9 @@ Last updated 2026-12-15. Read with [CLAUDE.md](CLAUDE.md) (rules, skills workflo
 | Phase 3: homepage integration and trail discovery | done 2026-12-15, committed with phases 4 and 5 |
 | Phase 4: trail details and summit weather | done 2026-12-15, committed with phases 3 and 5; rating, comment and transit **forms** left out on request (see phase 4) |
 | Phase 5: author functionality and trail management | done 2026-12-15, committed with phases 3 and 4 |
-| Phases 6–9 | not started; next: phase 6 (user functionality) |
+| Phase 6: user functionality and profiles | done 2026-12-15, **not committed** |
+| Phase 7: Socket.IO and notifications | **done** (2026-12-15), uncommitted; the list of notifications waits for the Engine (501) |
+| Phases 8–9 | not started; next: phase 8 (administration) |
 
 ## Approved design decisions (details in DESIGN.md)
 
@@ -87,7 +89,7 @@ Layers: `pages → features (phase 2+) → components / api / app / realtime →
 | Router | `src/app/router.tsx`, `paths.ts`, `layouts/RootLayout.tsx`, `RouteError.tsx` | Data mode. Root layout (skip link, header, `main#glavni`, footer, tab bar, `ScrollRestoration`) with `AppCrash` boundary; pathless child with `RouteError` (keeps the chrome). Registered: `/` (eager) and `*` 404. `paths.ts` holds every plan §4 path; later phases register their pages there as `lazy`. |
 | Providers | `src/app/AppProviders.tsx`, `src/main.tsx` | QueryClientProvider (one client per tree) → router; `AppToaster`; devtools only in dev with `VITE_ENABLE_QUERY_DEVTOOLS=true` (lazy chunk). Slots documented for AuthProvider / SocketProvider. |
 | Toasts | `src/app/AppToaster.tsx`, `src/app/toast.ts` | Sonner, unstyled + tokens, Serbian container label, above the phone tab bar; `showRealtimeToast({id,…})` dedupes by id. Real-time events only (DESIGN §11). |
-| Real-time contract | `src/realtime/events.ts` | Typed `ServerToClientEvents` from API.md §8 (`notification`, `role_request:created`, `role_request:updated`); no socket yet (phase 7). |
+| Real-time contract | `src/realtime/events.ts` | Typed `ServerToClientEvents` from API.md §8 (`notification`, `role_request:created`, `role_request:updated`); the connection is phase 7. |
 | Types / labels | `src/types/api.ts`, `src/i18n/labels.ts` | All API.md §2–§7 shapes (User, RoleRequest, Paginated, inputs, Comment, AuthorProfile, TopAuthor, TrailTransitsPage, Notification as a union by `type`, NotificationsPage, AdminStats, ReportStatus…); labels for role, gender, notification type, storm kind, request status. |
 | UI | `components/feedback/*`, `ui/Dialog.tsx`, `ui/Pagination.tsx`, `ui/Field.tsx` (`TextAreaField`), `pages/NotFoundPage.tsx` | Documented in DESIGN.md §10. |
 | Home | `pages/HomePage.tsx` → `prototype/PrototypeHome.tsx` | The old `App.tsx` composition moved unchanged into `src/prototype/` (deleted in phase 3). `App.tsx` removed. |
@@ -453,11 +455,124 @@ trail's data is removed only after leaving its page.
 - No publication or update date in Moje staze: `TrailListItem` has none.
 - Becoming an author is not possible in the app until `/role-requests` and `/admin/*` stop answering 501.
 
+## Phase 6: user functionality and profiles (2026-12-15)
+
+### Routes
+
+| Route | Page | Access |
+|---|---|---|
+| `/profil` | `ProfilePage` | signed in |
+| `/dnevnik` | `JournalPage` ("Moji prelasci") | signed in |
+| `/omiljene`, `/pracene` | `FavoritesPage`, `FollowedPage` | signed in |
+| `/postani-autor` | `BecomeAuthorPage` | signed in (hikers may send a request) |
+| `/autori/:id` | `AuthorPage` | public |
+
+`/staze/:id` gained "Zabeleži prelazak", own-crossing edit/delete, the rating control, the comment form and
+comment delete. `AccountMenu`, the full-screen menu and the footer take their links from the session;
+`/admin` (placeholder until phase 8) is no longer linked from the menus.
+
+### Endpoints
+
+`GET|PUT /users/me`, `GET /users/me/{favorites,followed,transits}`, `PUT|DELETE /trails/{id}/{favorite,follow,rating}`,
+`POST /trails/{id}/{comments,transits}`, `DELETE /comments/{id}`, `PUT|DELETE /transits/{id}`, `GET /authors/{id}`,
+`GET /role-requests/me`, `POST /role-requests`, `POST /uploads/images`.
+
+### Cache and invalidation
+
+- Own lists are loaded whole (`loadAll`, 100 a page), so totals and the heart on cards are complete.
+- Favourite / follow: optimistic on the trail and the list, undone per trail on failure; then the trail and the
+  list are read again. Favourites also refresh registers, popular, followed and authors.
+- Rating: the answer is written into the trail; registers, popular, authors and own lists are refreshed.
+- Comment: the trail's comments. Crossing: the trail's crossings and record, the journal, authors.
+- Profile: the answer becomes `['me']`; everything that shows the name or photo is refreshed.
+- Role request: 409/403 read the requests and the user again. An approved request with an old role refetches `['me']`.
+- `sessionGuard` stops a late answer from writing into the next user's cache; logout clears the cache.
+- Unsent crossings and comments are kept in `sessionStorage` per user. The profile form is not (personal data).
+
+### Verification (2026-12-15)
+
+- `tsc -b`, lint, build pass; Vitest 225 tests in 12 files (41 new in `pages/member.test.tsx`, fixtures in `test/member.ts`).
+- Real Engine, code of `ef8bb7a`, Playwright: favourite, follow, crossing add/edit/delete, rating by keyboard and its
+  removal, comment add/delete, profile save and 409, author request and its pending state after a reload, author profile and 404,
+  author's menu. Uploads: only the 503 path, because `CLOUDINARY_URL` is not set on this machine.
+- Intercepted responses only (Playwright / MSW): rejected and approved requests (`/admin/*` is 501), 501 state,
+  a filled highest summit, successful upload.
+- 1440, 1280, 768, 390 and 320: no horizontal overflow, console errors, heading jumps, unlabeled fields, buttons
+  under 44 px or focus hidden behind bars. Refined after the first screenshots: journal totals, profile side column, order of
+  "Postani autor" on phones, "Trajanje" label, footer links. Shots: `.prototype-shots/faza6/` (gitignored).
+
+### Limitations
+
+- No mock mode in the app: MSW runs only in tests, so it cannot reach production.
+- Comments cannot be edited (no route). Changing the password exists on the Engine but has no screen (not requested).
+- The hiker sees a decision on the request live only once the Engine sends `role_decision` (phase 7 handles it).
+- An Engine started before `ef8bb7a` was pulled still answers 501 for uploads and role requests: restart it.
+
+## Phase 7: Socket.IO and notifications (2026-12-15)
+
+### Architecture
+
+| File | Job |
+|---|---|
+| `realtime/connection.ts` | One connection for one token, without React: opens, retries, closes. `socket.io-client` is loaded only for signed-in users. |
+| `realtime/RealtimeProvider.tsx` | Inside `AuthProvider` (`AppRoot`). Connects after `/auth/me` has confirmed the token; a new token or user closes the old connection first. Drops events that arrive for a token that is no longer current. |
+| `realtime/payloads.ts` | Checks every payload (socket and REST); an unexpected one is dropped. |
+| `realtime/useRealtime.ts` | `useSocketEvent(event, handler)` for features, also for phase 8; `useRealtime()` for the state. Extra client event `recovered`: the connection is back. |
+| `features/notifications/` | `NotificationSync` (events → cache and toasts), `cache.ts`, queries, read mutations, bell, rows, texts. |
+| `pages/NotificationsPage.tsx` | `/obavestenja` (`RequireAuth`), filter in the URL: `?prikaz=neprocitana`. |
+
+### Events
+
+| Event | Sent by the Engine today | What the client does |
+|---|---|---|
+| `notification` / `new_transit` | **yes** | list, bell, toast; invalidates the transits of that trail |
+| `notification` / `storm_warning` | no (worker is a stub) | list, bell, prominent toast (20 s); invalidates the weather of that trail |
+| `notification` / `role_decision` | no (`/admin/*` 501) | list, toast; invalidates `['me']` and the user's requests |
+| `role_request:created` | yes, to admins | only for admins: list, toast; invalidates `['admin','role-requests']` and the statistics |
+| `role_request:updated` | no | only for admins: a decided request leaves the live list; same invalidation |
+
+### Connection, duplicates, reconnection
+
+- Network loss: the client library retries (1 s up to 15 s, randomized). Closed or refused by the Engine: the library
+  does not retry, `connection.ts` does, with the same delays. `unauthorized`: no retry, the session ends as on a REST 401.
+- The Engine's `id` is the identity: a notification is one row and one toast however often it arrives.
+- Socket.IO does not repeat missed events. After a reconnection the lists of notifications, transits, `['me']` and role
+  requests are invalidated, without toasts. While `GET /notifications` is 501, notifications missed during an
+  interruption **stay invisible** (they are in the database).
+- An interruption is mentioned only after 10 s, only in the panel and on the page.
+
+### While `/notifications*` is 501
+
+The bell and the page show what arrived since the page was opened (memory only, gone after a reload) and say that the
+history is not available. The number counts items not looked at yet and is called "novo", not "nepročitano"; there are no
+"Označi kao pročitano" actions. Once the routes work, the history, unread count and read actions appear without changes.
+
+The payload of `new_transit` has no trail name and no crossing date: the name comes from the trail (cache or
+`GET /trails/{id}`), the date is not shown.
+
+### Simulation (development only)
+
+`npm run dev:simulation` (stop `npm run dev` first: same port, and Vite allows one server per project). A labelled panel sends
+every documented event, duplicates, a broken payload, an interruption and a return, and switches `/notifications` between
+working and 501. REST and login still use the real Engine; only live events and `/notifications*` are played
+(`src/dev/simulation.ts`). Administrator events need an administrator's session. Not in production builds (checked).
+
+### Verification (2026-12-15)
+
+- `tsc -b`, lint, build: pass. Vitest: 270 tests in 15 files (45 new: connection, payloads, the whole flow).
+- **Real Engine**, two accounts in two browsers: the author records a crossing in the interface → the hiker gets the toast,
+  the bell and the row without a refresh; the author gets nothing; an open trail page reloads its transits once; logout
+  closes the connection; the Engine stopped for 16 s → quiet note, one new connection, the next event arrives once.
+- **Only simulated or mocked**: storm warnings, role decisions, admin requests in the interface (no administrator
+  session was available), history, read state.
+- 1440, 1280, 768, 390 and 320 px: no horizontal overflow, also with a long trail name.
+
 ## Backend status relevant to the UI (checked in `backend/app/api/*.py`)
 
 Working: auth (register/login/logout/me), `/users/me` + password, trails list/detail/CRUD,
-rating, favorites, comments, `/authors/{id}`, transits + record, follow, weather.
-**501 stubs**: `POST /uploads/images`, role requests, `GET /trails/popular`, `GET /authors/top`,
+rating, favorites, comments, `/authors/{id}`, transits + record, follow, weather, role requests (send, list own),
+`POST /uploads/images` (needs `CLOUDINARY_URL`, otherwise 503).
+**501 stubs**: `GET /trails/popular`, `GET /authors/top`,
 all `/notifications`, all `/admin/*`. No refresh token (JWT 60 min). AGENTS.md "Status" is stale.
 Socket.IO connect works (rooms `user:<id>`, `admins`); `new_transit` notifications are emitted;
 `workers/storm_worker.py` is still a stub, so no `storm_warning` yet. Role is read from the DB,
@@ -481,15 +596,15 @@ antialiasing noise (≤ 409 scattered pixels, max channel difference 10/255).
 ## Known issues / open
 
 - `.env.example` missing (see Environment); without `.env` every API call shows the config error.
-- Trail page is read-only for ratings, comments and crossings (see phase 4).
 - A fresh database has no trails: run `npm run demo:seed`.
-- `/autori/:id` and `/admin` are placeholders (phases 6 and 8); no profile, journal or role-request pages yet.
+- `/admin` is a placeholder (phase 8).
+- Local dev hiker `planinar@example.com`, registered through the API for phase 6; password in the same
+  gitignored `accounts.local`.
 - Local dev author `autor@example.com` (added 2026-12-15 on request): registered through the API, role set in the
   local database because `/role-requests` is 501. Password in the gitignored `scripts/demo-data/accounts.local`.
   A fresh database does not have this account.
-- Toasts have no real consumer yet.
-- After the role changes (admin decision) the client refetches `/auth/me` only on the next
-  session check; the realtime refetch comes with phase 7.
+- After the role changes (admin decision) the client refetches `/auth/me` on `role_decision`, which the Engine
+  does not send yet (`/admin/*` is 501); until then on the next session check.
 - Date input format follows browser locale (Playwright showed en-US).
 - Photos are CC BY-SA 4.0 (credits in footer via `photoCredits`).
 
@@ -503,14 +618,14 @@ permission.
 
 ## Remaining tasks
 
-1. Open the PR for phases 3, 4 and 5: `feature/nemanja-frontend` → `main`.
+1. Commit phases 6 and 7 and open their PR: `feature/nemanja-frontend` → `main`.
 2. Phases 1–9 from [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) §13, in order
-   6 → 7 → 8 → 9 (1–5 done, except the forms named in phase 4).
+   8 → 9 (1–7 done).
 3. Known issues above; "Decisions to confirm" in phase 3.
 
-## Backend integration blockers (unchanged by phase 1)
+## Backend integration blockers
 
-501 stubs: `POST /uploads/images`, `/role-requests*`, `GET /trails/popular`, `GET /authors/top`,
+501 stubs: `GET /trails/popular`, `GET /authors/top`,
 `/notifications*`, all `/admin/*`; `workers/storm_worker.py` is a stub (no `storm_warning`).
 The client handles them with `isNotImplemented` → `NotAvailable` panel. Contract gaps (reported,
 not worked around): no list parameters for length, ascent, duration or tags; no unread-count route without the list, no single-transit route, report id
@@ -518,7 +633,6 @@ type unspecified (typed `string | number`).
 
 ## Next step
 
-**Phase 6: user functionality**: hiking journal (crossings: add, edit, delete), favourites, following, ratings,
-comments and profiles (own and author). `TrailTransits` and `TrailComments` already take an `action` slot for
-their forms; `ImagePicker`, `useUnsavedGuard` and `ConfirmDialog` are ready to reuse. Role requests depend on
-501 routes.
+**Phase 8: administration**: dashboard, users, decisions on author requests, statistics, PDF reports. All `/admin/*` routes
+are still 501. Live requests are ready: `useSocketEvent('role_request:created', …)`, and `['admin','role-requests']` is
+invalidated already. Give `RoleRequestRow` and its toast a link to the page with the requests then.

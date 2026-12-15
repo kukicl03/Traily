@@ -35,6 +35,22 @@ export function formatDate(iso: string): string {
   return dateFormat.format(new Date(y, mo - 1, d))
 }
 
+const weekdayFormat = new Intl.DateTimeFormat(LOCALE, { weekday: 'long' })
+
+/** "2026-09-19" -> "subota". */
+export function formatWeekday(isoDate: string): string {
+  const [y, mo, d] = isoDate.split('-').map(Number)
+  return weekdayFormat.format(new Date(y, mo - 1, d))
+}
+
+const monthFormat = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric' })
+
+/** "2026-09-19" or a datetime -> "septembar 2026." */
+export function formatMonth(iso: string): string {
+  const [y, mo] = iso.split('-').map(Number)
+  return monthFormat.format(new Date(y, mo - 1, 1))
+}
+
 /** "12:43" today, "14. 12. 2026. u 21:05" on any other day. */
 export function formatMoment(iso: string): string {
   const day = formatDate(iso)

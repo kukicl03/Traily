@@ -11,6 +11,7 @@ export type ApiErrorCode =
   | 'CONFLICT'
   | 'ACCOUNT_LOCKED'
   | 'NOT_IMPLEMENTED'
+  | 'SERVICE_UNAVAILABLE'
   /** Client-side: the Engine could not be reached (offline, DNS, CORS, refused). */
   | 'NETWORK_ERROR'
   /** Client-side: VITE_API_URL is missing or invalid. */
@@ -27,6 +28,7 @@ const KNOWN_CODES = new Set<string>([
   'CONFLICT',
   'ACCOUNT_LOCKED',
   'NOT_IMPLEMENTED',
+  'SERVICE_UNAVAILABLE',
 ])
 
 export class ApiError extends Error {

@@ -19,6 +19,7 @@ import { FormAlert } from '../../components/feedback/SuccessStatus'
 import { AltitudeRuler } from '../../components/trail/AltitudeRuler'
 import { DifficultyShape } from '../../components/trail/Difficulty'
 import { Button, ButtonLinkTo } from '../../components/ui/Button'
+import { RestoredDraft } from '../../components/feedback/RestoredDraft'
 import { ConfirmDialog } from '../../components/ui/Dialog'
 import { Checkbox, ChoiceGroup, SelectField, TextAreaField, TextField } from '../../components/ui/Field'
 import { useSaveTrail } from '../trails/mutations'
@@ -370,19 +371,14 @@ export function TrailForm({ trail, userId }: { trail?: TrailDetail; userId: numb
             {spoken}
           </p>
           {restored && (
-            <div role="status" className="mb-8 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-ui bg-success-bg px-4 py-2 text-small text-success">
-              <p className="font-semibold">Vratili smo unos koji niste sačuvali pre nego što je sesija istekla.</p>
-              <Button
-                variant="tertiary"
-                onClick={() => {
-                  guard.discard()
-                  reset()
-                  setRestored(false)
-                }}
-              >
-                Odbaci unos
-              </Button>
-            </div>
+            <RestoredDraft
+              className="mb-8"
+              onDiscard={() => {
+                guard.discard()
+                reset()
+                setRestored(false)
+              }}
+            />
           )}
 
           <Section info={sections.basics} lead="Sva polja su obavezna, osim onih sa oznakom „opciono“.">

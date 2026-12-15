@@ -1,13 +1,14 @@
 import { useEffect, useRef } from 'react'
 import { Link, useLocation } from 'react-router'
-import { LogOut, Menu, Mountain, Search, ShieldCheck, X } from 'lucide-react'
+import { LogOut, Menu, Search, X } from 'lucide-react'
 import { paths } from '../../app/paths'
 import { roleLabel } from '../../i18n/labels'
 import { Logo } from '../ui/Logo'
 import { Avatar } from '../ui/Avatar'
 import { Button, ButtonLinkTo } from '../ui/Button'
+import { NotificationBell } from '../../features/notifications/NotificationBell'
 import { AccountMenu } from './AccountMenu'
-import { inTrails, mainNav, searchHref } from './navigation'
+import { accountLinks, inTrails, mainNav, searchHref } from './navigation'
 import type { Visitor } from './navigation'
 
 interface SiteHeaderProps {
@@ -117,13 +118,8 @@ export function SiteHeader({ visitor, menuOpen, onMenuOpenChange, onLogout, logg
           )}
           {member && (
             <>
-              <AccountMenu
-                user={member.user}
-                myTrailsHref={member.canPublish ? paths.myTrails : undefined}
-                adminHref={member.isAdmin ? paths.admin : undefined}
-                onLogout={onLogout}
-                loggingOut={loggingOut}
-              />
+              <NotificationBell key={member.user.id} user={member.user} />
+              <AccountMenu user={member.user} onLogout={onLogout} loggingOut={loggingOut} />
               {/* Not on the form itself, where the same words send the trail. */}
               {member.canPublish && pathname !== paths.trailNew && (
                 <div className="hidden md:block">
@@ -172,26 +168,21 @@ export function SiteHeader({ visitor, menuOpen, onMenuOpenChange, onLogout, logg
                     <p className="text-caption text-ink-muted">{roleLabel[member.user.role]}</p>
                   </div>
                 </div>
-                {member.canPublish && (
-                  <Link
-                    to={paths.myTrails}
-                    onClick={close}
-                    className="mt-4 flex min-h-11 items-center gap-2 font-semibold text-forest underline decoration-transparent underline-offset-4 hover:decoration-current"
-                  >
-                    <Mountain aria-hidden className="size-4" />
-                    Moje staze
-                  </Link>
-                )}
-                {member.isAdmin && (
-                  <Link
-                    to={paths.admin}
-                    onClick={close}
-                    className="flex min-h-11 items-center gap-2 font-semibold text-forest underline decoration-transparent underline-offset-4 hover:decoration-current"
-                  >
-                    <ShieldCheck aria-hidden className="size-4" />
-                    Administracija
-                  </Link>
-                )}
+                <ul className="mt-4 grid grid-cols-2 gap-x-4">
+                  {accountLinks(member.user).map(({ to, label, icon: Icon }) => (
+                    <li key={to}>
+                      <Link
+                        to={to}
+                        onClick={close}
+                        aria-current={pathname === to ? 'page' : undefined}
+                        className="flex min-h-12 items-center gap-2.5 font-semibold text-forest underline decoration-transparent underline-offset-4 hover:decoration-current aria-[current=page]:decoration-current"
+                      >
+                        <Icon aria-hidden className="size-4 shrink-0" />
+                        {label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
                 {member.canPublish && (
                   <ButtonLinkTo to={paths.trailNew} variant="primary" className="mt-6 w-full" onClick={close}>
                     Objavi stazu

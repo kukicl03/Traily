@@ -1,6 +1,6 @@
-// Two separate lists (SPEC §3.5): favourites only save the trail, following brings notifications.
-// Guests get the same two buttons as links to the login page, which returns them here.
-import { Bell, BellRing, Heart } from 'lucide-react'
+// Recording a crossing, then two separate lists (SPEC §3.5): favourites only save the trail, following brings notifications.
+// Guests get the same buttons as links to the login page, which returns them here.
+import { Bell, BellRing, Footprints, Heart } from 'lucide-react'
 import { useLocation } from 'react-router'
 import { useAuth } from '../../auth/useAuth'
 import { loginUrl } from '../../auth/redirect'
@@ -20,7 +20,14 @@ function ToggleIcon({ kind, on }: { kind: TrailToggle; on: boolean }) {
   return on ? <BellRing aria-hidden className="size-4" /> : <Bell aria-hidden className="size-4" />
 }
 
-function Toggle({ kind, on, toggle }: { kind: TrailToggle; on: boolean; toggle: ReturnType<typeof useTrailToggle> }) {
+interface ToggleProps {
+  trail: TrailDetail
+  kind: TrailToggle
+  on: boolean
+  toggle: ReturnType<typeof useTrailToggle>
+}
+
+function Toggle({ trail, kind, on, toggle }: ToggleProps) {
   return (
     <Button
       variant={on ? 'inverse' : 'ghost-paper'}
@@ -28,18 +35,18 @@ function Toggle({ kind, on, toggle }: { kind: TrailToggle; on: boolean; toggle: 
       aria-pressed={on}
       aria-describedby="akcije-opis"
       // Not `disabled`: that would drop keyboard focus while the request runs.
-      onClick={() => !toggle.isPending && toggle.mutate(!on)}
+      onClick={() => !toggle.isPending && toggle.mutate({ trail, on: !on })}
     >
       {copy[kind][on ? 'on' : 'off']}
     </Button>
   )
 }
 
-export function TrailActions({ trail }: { trail: TrailDetail }) {
+export function TrailActions({ trail, onRecord }: { trail: TrailDetail; onRecord: () => void }) {
   const { status } = useAuth()
   const { pathname } = useLocation()
-  const favorite = useTrailToggle(trail.id, 'favorite')
-  const follow = useTrailToggle(trail.id, 'follow')
+  const favorite = useTrailToggle('favorite')
+  const follow = useTrailToggle('follow')
   const error = favorite.error ?? follow.error
 
   // The session is still being checked: keep the space, show neither version.
@@ -51,26 +58,39 @@ export function TrailActions({ trail }: { trail: TrailDetail }) {
       <div className="flex flex-wrap gap-2">
         {member ? (
           <>
-            <Toggle kind="favorite" on={trail.is_favorite} toggle={favorite} />
-            <Toggle kind="follow" on={trail.is_following} toggle={follow} />
+            <Button variant="lime" icon={<Footprints aria-hidden className="size-4" />} onClick={onRecord}>
+              Zabeleži prelazak
+            </Button>
+            <Toggle trail={trail} kind="favorite" on={trail.is_favorite} toggle={favorite} />
+            <Toggle trail={trail} kind="follow" on={trail.is_following} toggle={follow} />
           </>
         ) : (
-          (['favorite', 'follow'] as const).map((kind) => (
+          <>
             <ButtonLinkTo
-              key={kind}
               to={loginUrl(pathname)}
-              variant="ghost-paper"
-              icon={<ToggleIcon kind={kind} on={false} />}
+              variant="lime"
+              icon={<Footprints aria-hidden className="size-4" />}
               aria-describedby="akcije-opis"
             >
-              {copy[kind].off}
+              Zabeleži prelazak
             </ButtonLinkTo>
-          ))
+            {(['favorite', 'follow'] as const).map((kind) => (
+              <ButtonLinkTo
+                key={kind}
+                to={loginUrl(pathname)}
+                variant="ghost-paper"
+                icon={<ToggleIcon kind={kind} on={false} />}
+                aria-describedby="akcije-opis"
+              >
+                {copy[kind].off}
+              </ButtonLinkTo>
+            ))}
+          </>
         )}
       </div>
       <p id="akcije-opis" className="mt-3 text-caption text-paper/75">
         Praćenje donosi obaveštenja o novim prelascima i nevremenu.
-        {!member && ' Za obe opcije potrebna je prijava.'}
+        {!member && ' Za sve tri radnje potrebna je prijava.'}
       </p>
       <div role="alert">
         {error && (

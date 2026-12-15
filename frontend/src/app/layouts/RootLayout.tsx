@@ -27,7 +27,7 @@ export function RootLayout() {
 
   const visitor: Visitor =
     status === 'authenticated' && user
-      ? { kind: 'member', user, canPublish: can.createTrail(user), isAdmin: can.accessAdmin(user) }
+      ? { kind: 'member', user, canPublish: can.createTrail(user) }
       : status === 'restoring'
         ? { kind: 'pending' }
         : { kind: 'guest' }
@@ -55,7 +55,7 @@ export function RootLayout() {
       <main id="glavni" tabIndex={-1} className="pb-14 focus:outline-none md:pb-0">
         <Outlet />
       </main>
-      <SiteFooter credits={photoCredits} />
+      <SiteFooter credits={photoCredits} visitor={visitor} />
       <MobileTabBar visitor={visitor} accountOpen={menuOpen} onAccountClick={() => setMenuOpen(!menuOpen)} />
       <ScrollRestoration getKey={scrollKey} />
     </>
