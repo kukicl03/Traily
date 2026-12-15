@@ -1,6 +1,30 @@
-"""Owner: Luka. Sending email over SMTP (MAIL_* settings).
+"""SMTP delivery for the email worker."""
 
-To do (spec): email the user when an admin approves or rejects their author request
-(rejection includes the reason), and email a trail's author when someone comments on their trail.
-Sending must never block the HTTP request: hand the job to workers/email_worker.py.
-"""
+import smtplib
+import ssl
+from email.message import EmailMessage
+
+from flask import current_app
+
+from app.models.enums import RoleRequestStatus
+
+
+def send_role_decision(role_request):
+    if role_request.status == RoleRequestStatus.APPROVED:
+        text = "Vaš zahtev za ulogu autora je odobren."
+    else:
+        text = f"Vaš zahtev za ulogu autora je odbijen.\n\nRazlog: {role_request.rejection_reason}"
+
+    config = current_app.config
+    message = EmailMessage()
+    message["From"] = config["MAIL_FROM"]
+    message["To"] = role_request.user.email
+    message["Subject"] = "Odluka o zahtevu za ulogu autora"
+    message.set_content(text)
+
+    with smtplib.SMTP(config["MAIL_SERVER"], config["MAIL_PORT"], timeout=10) as smtp:
+        if config["MAIL_USE_TLS"]:
+            smtp.starttls(context=ssl.create_default_context())
+        if config["MAIL_USERNAME"]:
+            smtp.login(config["MAIL_USERNAME"], config["MAIL_PASSWORD"])
+        smtp.send_message(message)

@@ -242,6 +242,13 @@ to administrators. An account with an earlier rejected request may submit a new 
 | GET | `/admin/reports/{report_id}` | Marko | → `{status: "pending" \| "done" \| "failed"}` |
 | GET | `/admin/reports/{report_id}/download` | Marko | → `application/pdf` |
 
+The role-request list defaults to `pending` and also accepts `approved` and `rejected`.
+Approving or rejecting a request returns `404` if it does not exist and `409` if it has
+already been decided. Rejection requires a nonblank `reason`. The decision, in-app
+notification and email job are saved in one transaction. After commit the API sends
+`notification` to the applicant and `role_request:updated` to administrators. A separate
+email worker delivers the queued message.
+
 Frontend flow for the report: POST, then GET the status every 1–2 s until it is `done`, then download.
 
 ## 6. Trails, ratings, favorites, comments, authors 🟩 Marko

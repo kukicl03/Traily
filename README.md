@@ -65,13 +65,19 @@ factories in `backend/tests/factories.py`. CI runs the suite on every PR that to
 
 ## Workers
 
-Each runs as its own process (commands will work once the owners implement them):
+Run each implemented worker as a separate process from `backend/`:
 
 | Worker | Command | Owner |
 |---|---|---|
 | Storm check | `python -m app.workers.storm_worker` | Milan |
 | Email | `python -m app.workers.email_worker` | Luka |
 | PDF report | `python -m app.workers.report_worker` | Marko |
+
+For role decision emails, run `flask db upgrade`, configure `MAIL_SERVER`, `MAIL_PORT`,
+`MAIL_FROM` and the applicable `MAIL_USE_TLS`, `MAIL_USERNAME` and `MAIL_PASSWORD` settings,
+then start the email worker. Pending jobs are stored in PostgreSQL. Temporary SMTP failures
+are retried after one minute. If the worker stops after SMTP accepts a message but before
+PostgreSQL records completion, the message may be sent again on restart.
 
 ## Working rules
 

@@ -1,4 +1,4 @@
-"""Owner: Luka. Tables: users, role_requests."""
+"""Owner: Luka. Users, role requests and pending decision emails."""
 from app.extensions import db
 from app.models.base import TimestampMixin, enum_column, enum_value, iso
 from app.models.enums import Gender, Role, RoleRequestStatus
@@ -85,3 +85,16 @@ class RoleRequest(TimestampMixin, db.Model):
             "created_at": iso(self.created_at),
             "decided_at": iso(self.decided_at),
         }
+
+
+class RoleDecisionEmail(TimestampMixin, db.Model):
+    """One pending email job per role decision, written with the decision."""
+
+    __tablename__ = "role_decision_emails"
+
+    request_id = db.Column(db.Integer, db.ForeignKey("role_requests.id", ondelete="CASCADE"),
+                           primary_key=True, autoincrement=False)
+    next_attempt_at = db.Column(db.DateTime(timezone=True), nullable=False,
+                                server_default=db.func.now())
+
+    role_request = db.relationship(RoleRequest)
