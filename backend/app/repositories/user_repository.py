@@ -2,14 +2,15 @@
 
 To do: the
 filtered user list for GET /admin/users?role=&search=, user counts per role for
-/admin/stats, admin ids (for WebSocket/email), whether a user has a pending role request,
-a user's own role requests (newest first), the list for GET /admin/role-requests?status=.
+/admin/stats, admin ids (for WebSocket/email), and the list for
+GET /admin/role-requests?status=.
 """
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
-from app.models.user import User
+from app.models.enums import RoleRequestStatus
+from app.models.user import RoleRequest, User
 
 
 def by_email(email):
@@ -48,3 +49,22 @@ def replace_password(user_id, previous_hash, new_hash):
     )
     db.session.commit()
     return updated_id is not None
+
+
+def create_role_request(user_id):
+    """Return None when the partial unique index already covers this hiker."""
+    stmt = insert(RoleRequest).values(
+        user_id=user_id, status=RoleRequestStatus.PENDING,
+    ).on_conflict_do_nothing(
+        index_elements=[RoleRequest.user_id], index_where=db.text("status = 'pending'"),
+    ).returning(RoleRequest)
+    role_request = db.session.scalar(stmt)
+    db.session.commit()
+    return role_request
+
+
+def list_role_requests(user_id):
+    stmt = db.select(RoleRequest).where(RoleRequest.user_id == user_id).order_by(
+        RoleRequest.created_at.desc(), RoleRequest.id.desc(),
+    )
+    return db.session.scalars(stmt).all()

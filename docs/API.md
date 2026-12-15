@@ -219,6 +219,15 @@ Password: at least 8 characters, at least one letter and one digit.
 | POST | `/role-requests` | hiker | → `201 RoleRequest` (`409` if a pending request already exists) |
 | GET | `/role-requests/me` | logged in | → `RoleRequest[]` (own, newest first) |
 
+Image uploads are stored in Cloudinary and return an HTTPS URL. Invalid or unsupported
+image data, including images above 25 megapixels, returns `400 VALIDATION_ERROR`. A file
+over 5 MiB returns `413 VALIDATION_ERROR`. Missing storage configuration or a failed cloud
+upload returns `503 SERVICE_UNAVAILABLE`. To save the URL on a profile, send it as
+`profile_image_url` in `PUT /users/me` along with the required profile fields.
+
+A successful role request is saved with status `pending` and emits `role_request:created`
+to administrators. An account with an earlier rejected request may submit a new one.
+
 ## 5. Admin 🟦 Luka / 🟩 Marko
 
 | Method | Route | Owner | Body → Response |
