@@ -81,7 +81,7 @@ export function WeatherPanel({ weather, highestPointM }: WeatherPanelProps) {
                 {deg(weather.current.temperature_c)}°
               </p>
             </div>
-            <dl className="tnum grid gap-1.5 text-[15px]">
+            <dl className="tnum grid gap-1.5 text-small">
               {[
                 { icon: Wind, label: 'Vetar', value: `${formatInt(weather.current.wind_kmh)} km/h` },
                 { icon: Droplets, label: 'Padavine', value: `${formatDecimal(weather.current.precipitation_mm)} mm` },
@@ -107,7 +107,7 @@ export function WeatherPanel({ weather, highestPointM }: WeatherPanelProps) {
                   <p className="truncate text-caption font-bold text-ink capitalize">{formatDay(d.date)}</p>
                   <Icon aria-hidden className="size-6 text-sky" />
                   <p className="truncate text-caption text-ink-muted">{weatherCodeLabel(d.weather_code)}</p>
-                  <p className="text-[15px] text-ink">
+                  <p className="text-small text-ink">
                     <span className="sr-only">Najniža </span>
                     {deg(d.temperature_min_c)}° <span aria-hidden className="text-ink-muted">/</span>
                     <span className="sr-only">, najviša </span> <span className="font-bold">{deg(d.temperature_max_c)}°</span>

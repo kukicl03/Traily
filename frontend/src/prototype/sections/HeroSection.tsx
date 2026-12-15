@@ -7,6 +7,7 @@ import { heroPhoto, mountainRanges, trails } from '../mockData'
 import type { Filters } from '../filters'
 import { DifficultyShape } from '../../components/trail/Difficulty'
 import { ContourField } from '../../components/ui/ContourField'
+import { ChoiceChip } from '../../components/ui/Chip'
 
 interface HeroSectionProps {
   filters: Filters
@@ -51,7 +52,7 @@ export function HeroSection({ filters, onChange, onSubmit }: HeroSectionProps) {
         >
           <div className="grid rounded-[24px] border border-forest/25 bg-white md:grid-cols-[minmax(0,1fr)_minmax(0,200px)_auto] md:rounded-pill md:p-1.5">
             <div className="relative border-b border-line px-5 pt-2.5 focus-within:rounded-t-[23px] focus-within:ring-2 focus-within:ring-forest focus-within:ring-inset md:focus-within:rounded-pill pb-1 md:border-b-0 md:py-1 md:pl-6">
-              <label htmlFor={qId} className="block text-[12px] font-bold text-forest">
+              <label htmlFor={qId} className="block text-label font-bold text-forest">
                 Staza ili vrh
               </label>
               <input
@@ -66,7 +67,7 @@ export function HeroSection({ filters, onChange, onSubmit }: HeroSectionProps) {
               />
             </div>
             <div className="relative px-5 pt-2.5 pb-1 focus-within:ring-2 focus-within:ring-forest focus-within:ring-inset md:rounded-pill md:border-l md:border-line md:py-1">
-              <label htmlFor={rId} className="block text-[12px] font-bold text-forest">
+              <label htmlFor={rId} className="block text-label font-bold text-forest">
                 Planinski masiv
               </label>
               <select
@@ -102,21 +103,17 @@ export function HeroSection({ filters, onChange, onSubmit }: HeroSectionProps) {
               '' | Difficulty,
               string,
             ][]).map(([value, label]) => (
-              <label
+              <ChoiceChip
                 key={value || 'sve'}
-                className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-pill border border-forest/25 bg-paper px-3 text-[14px] md:px-4 md:text-[15px] font-semibold text-forest transition-colors hover:border-forest has-checked:border-forest has-checked:bg-forest has-checked:text-paper has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-forest"
+                name="hero-tezina"
+                value={value}
+                checked={filters.difficulty === value}
+                onSelect={() => set('difficulty', value)}
+                density="compact"
               >
-                <input
-                  type="radio"
-                  name="hero-tezina"
-                  value={value}
-                  checked={filters.difficulty === value}
-                  onChange={() => set('difficulty', value)}
-                  className="sr-only"
-                />
                 {value && <DifficultyShape value={value} />}
                 {label}
-              </label>
+              </ChoiceChip>
             ))}
           </fieldset>
         </form>

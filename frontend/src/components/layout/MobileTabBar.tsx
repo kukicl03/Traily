@@ -20,7 +20,7 @@ export function MobileTabBar({ unread }: { unread: number }) {
             <a
               href={href}
               aria-current={i === 0 ? 'page' : undefined}
-              className="relative flex min-h-14 flex-col items-center justify-center gap-1 text-[12px] text-ink-muted font-semibold aria-[current=page]:font-bold aria-[current=page]:text-forest"
+              className="relative flex min-h-14 flex-col items-center justify-center gap-1 text-label text-ink-muted font-semibold aria-[current=page]:font-bold aria-[current=page]:text-forest"
             >
               <span className="relative">
                 <Icon aria-hidden className="size-5" />

@@ -50,6 +50,32 @@ React Hook Form + Zod. Check versions and APIs with Context7 before using them.
 - Do not show raw server `message`/`fields` text directly: map by `code` and field name to Serbian
   messages, with a generic Serbian fallback (server messages mix English and Serbian).
 
+**Design system (mandatory)**
+- `frontend/DESIGN.md` ("Outdoor Editorial", approved 2026-12-15) is binding for every page and
+  component. The implemented home page is the visual reference. Read DESIGN.md before any UI task.
+- Preserve the Outdoor Editorial identity:
+  - Paper, Stone and Forest grounds with selective Lime;
+  - Fraunces display with Manrope UI;
+  - asymmetric layouts, hairlines instead of shadowed cards, and real photographs with no overlays;
+  - subtle contour graphics.
+- Never return to the old "Teren" direction, or to generic AI-generated patterns:
+  - full-screen photo heroes with dark overlays;
+  - identical rounded card grids or bento grids;
+  - glassmorphism, gradients, decorative shadows or scattered animations;
+  - all-caps eyebrows, fake statistics or SaaS template sections.
+- Use only the tokens in `src/index.css` (`@theme`) and the shared components listed in DESIGN.md
+  section 10. No raw hex values, no new ad-hoc sizes. If something is missing, add a token or
+  extend a component, and document it in DESIGN.md in the same change.
+- Workflow for every new interface:
+  1. Taste Skill (`design-taste-frontend`) and Frontend Design (`frontend-design:frontend-design`)
+     to plan the composition within DESIGN.md.
+  2. Build it.
+  3. `web-design-guidelines` audit.
+  4. `playwright-cli` screenshots at 1440×900, 1280×800, 390×844 and 320, reviewed against the
+     home page.
+- Visual changes to approved pages need the user's approval. A refactor must leave them unchanged:
+  compare element boxes and styles, or screenshots, before and after.
+
 **UI quality**
 - Build reusable components; no copy-pasted markup between pages.
 - One consistent design system (shared tokens, spacing, typography) across all pages.

@@ -12,7 +12,7 @@ const variants: Record<Variant, string> = {
   secondary: 'border border-forest/40 bg-transparent text-forest hover:border-forest hover:bg-stone/60',
   tertiary: 'px-2 text-forest underline decoration-transparent underline-offset-4 hover:decoration-current',
   inverse: 'bg-paper text-forest hover:bg-stone',
-  lime: 'bg-lime text-forest hover:bg-[#c3d76a]',
+  lime: 'bg-lime text-forest hover:bg-lime-hover',
   'ghost-paper': 'border border-paper/40 text-paper hover:border-paper hover:bg-paper/10',
 }
 

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Bell, Menu, Search, X } from 'lucide-react'
 import type { UserSummary } from '../../types/api'
 import { Logo } from '../ui/Logo'
+import { Avatar } from '../ui/Avatar'
 import { ButtonLink } from '../ui/Button'
 
 const mainNav = [
@@ -10,18 +11,6 @@ const mainNav = [
   { href: '#autori', label: 'Autori' },
   { href: '#prelasci', label: 'Moji prelasci' },
 ]
-
-function Avatar({ user }: { user: UserSummary }) {
-  return (
-    <span
-      aria-hidden
-      className="grid size-9 place-items-center rounded-full bg-stone text-caption font-bold text-forest ring-1 ring-forest/15"
-    >
-      {user.first_name[0]}
-      {user.last_name[0]}
-    </span>
-  )
-}
 
 interface SiteHeaderProps {
   user: UserSummary
@@ -76,7 +65,7 @@ export function SiteHeader({ user, unread }: SiteHeaderProps) {
                 <a
                   href={item.href}
                   aria-current={i === 0 ? 'page' : undefined}
-                  className="flex min-h-11 items-center text-[15px] font-medium text-ink-muted underline decoration-transparent decoration-2 underline-offset-[10px] transition-colors hover:text-ink aria-[current=page]:font-bold aria-[current=page]:text-forest aria-[current=page]:decoration-forest"
+                  className="flex min-h-11 items-center text-small font-medium text-ink-muted underline decoration-transparent decoration-2 underline-offset-[10px] transition-colors hover:text-ink aria-[current=page]:font-bold aria-[current=page]:text-forest aria-[current=page]:decoration-forest"
                 >
                   {item.label}
                 </a>

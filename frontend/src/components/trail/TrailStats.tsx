@@ -50,8 +50,8 @@ export function TrailStats({
       <dl className="tnum grid grid-cols-2 gap-x-3 gap-y-3 text-ink @[22rem]:grid-cols-4">
         {items.map((s) => (
           <div key={s.label} className="min-w-0 border-l-2 border-forest/15 pl-2.5">
-            <dt className="truncate text-[12px] font-semibold text-ink-muted">{s.label}</dt>
-            <dd className="text-[15px] font-bold whitespace-nowrap text-forest">
+            <dt className="truncate text-label font-semibold text-ink-muted">{s.label}</dt>
+            <dd className="text-small font-bold whitespace-nowrap text-forest">
               {s.value}
               {s.unit && <span className="ml-0.5 font-semibold text-ink-muted">{s.unit}</span>}
             </dd>

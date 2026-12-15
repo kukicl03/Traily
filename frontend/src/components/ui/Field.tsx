@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react'
 import { ChevronDown, CircleAlert } from 'lucide-react'
+import { ChoiceChip } from './Chip'
 
 const control =
   'block w-full min-h-12 rounded-ui border bg-white px-3.5 text-body text-ink placeholder:text-ink-muted ' +
@@ -126,21 +127,10 @@ export function ChoiceGroup<T extends string>({ legend, name, value, onChange, o
       <legend className="mb-1.5 text-caption font-bold text-ink">{legend}</legend>
       <div className="flex flex-wrap gap-2">
         {options.map((o) => (
-          <label
-            key={o.value}
-            className="relative inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-pill border border-forest/30 bg-transparent px-4 text-[15px] font-semibold text-forest transition-colors hover:border-forest has-checked:border-forest has-checked:bg-forest has-checked:text-paper has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-forest"
-          >
-            <input
-              type="radio"
-              name={name}
-              value={o.value}
-              checked={value === o.value}
-              onChange={() => onChange(o.value)}
-              className="sr-only"
-            />
+          <ChoiceChip key={o.value} name={name} value={o.value} checked={value === o.value} onSelect={() => onChange(o.value)}>
             {o.icon}
             {o.label}
-          </label>
+          </ChoiceChip>
         ))}
       </div>
       {error && (

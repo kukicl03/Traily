@@ -9,6 +9,7 @@ import { ChoiceGroup, SelectField, TextField } from '../../components/ui/Field'
 import { plural } from '../../lib/format'
 import { emptyFilters } from '../filters'
 import type { Filters } from '../filters'
+import { SectionHeading } from '../../components/ui/SectionHeading'
 
 function FilterFields({
   filters,
@@ -129,7 +130,7 @@ export function SearchSection({ filters, onChange }: { filters: Filters; onChang
       rating: (a, b) => (b.average_rating ?? 0) - (a.average_rating ?? 0),
       favorites: (a, b) => b.favorites_count - a.favorites_count,
     }
-    return [...list].sort(by[filters.sort])
+    return list.toSorted(by[filters.sort])
   }, [filters])
 
   const count = activeCount(filters)
@@ -139,9 +140,7 @@ export function SearchSection({ filters, onChange }: { filters: Filters; onChang
       <span id="staze" className="sr-only" />
       <div className="wrap">
         <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-end md:gap-10">
-          <h2 id="pretraga-naslov" className="display text-[40px] leading-[1.02] text-forest md:text-h2">
-            Registar staza
-          </h2>
+          <SectionHeading id="pretraga-naslov">Registar staza</SectionHeading>
           <p className="max-w-[380px] text-ink-muted md:text-right">
             Suzite izbor po masivu, težini i tipu. Brojke u kolonama se porede jedna ispod druge.
           </p>
