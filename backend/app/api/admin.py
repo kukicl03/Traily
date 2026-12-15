@@ -3,9 +3,8 @@ from flask import Blueprint, request
 from flask_jwt_extended import current_user
 
 from app.models.enums import Role, RoleRequestStatus
-from app.services import role_request_service
+from app.services import admin_user_service, role_request_service
 from app.utils.auth import role_required
-from app.utils.errors import not_implemented
 
 bp = Blueprint("admin", __name__)
 
@@ -14,17 +13,15 @@ bp = Blueprint("admin", __name__)
 @role_required(Role.ADMIN)
 def list_users():
     """Query: ?role=&search=&page=&per_page=. Response: paginated User[]."""
-    raise not_implemented()
+    return admin_user_service.list_users(request.args.get("role"), request.args.get("search"))
 
 
 @bp.delete("/admin/users/<int:user_id>")
 @role_required(Role.ADMIN)
 def delete_user(user_id):
-    """Response: 204. An admin cannot delete themself (403).
-    Deleting a user cascades to everything they own; invalidates the popular trails and
-    top authors caches if they had trails.
-    """
-    raise not_implemented()
+    """Delete an account and its dependent records. Response: 204."""
+    admin_user_service.delete_user(current_user.id, user_id)
+    return "", 204
 
 
 @bp.get("/admin/role-requests")
