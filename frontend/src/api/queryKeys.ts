@@ -22,6 +22,8 @@ export const queryKeys = {
     all: ['trails'] as const,
     lists: () => ['trails', 'list'] as const,
     list: (params: TrailListParams) => ['trails', 'list', params] as const,
+    /** All pages of one filter set (range filters work only on a complete set). */
+    complete: (params: TrailListParams) => ['trails', 'list', 'complete', params] as const,
     popular: (limit: number) => ['trails', 'popular', limit] as const,
     detail: (id: number) => ['trails', 'detail', id] as const,
     transits: (id: number, p: PageParams = {}) => ['trails', id, 'transits', p] as const,

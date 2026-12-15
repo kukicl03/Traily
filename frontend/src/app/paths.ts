@@ -6,6 +6,7 @@ export const paths = {
   trail: (id: number) => `/staze/${id}`,
   trailNew: '/staze/nova',
   trailEdit: (id: number) => `/staze/${id}/izmena`,
+  myTrails: '/moje-staze',
   author: (id: number) => `/autori/${id}`,
   login: '/prijava',
   register: '/registracija',

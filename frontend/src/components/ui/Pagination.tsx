@@ -40,7 +40,7 @@ export function Pagination({ page, perPage, total, onPageChange, label = 'Strani
         <li>
           <button
             type="button"
-            className={`${item} text-forest hover:bg-stone disabled:cursor-not-allowed disabled:opacity-40`}
+            className={`${item} text-forest hover:bg-forest/10 disabled:cursor-not-allowed disabled:opacity-40`}
             onClick={() => onPageChange(page - 1)}
             disabled={page <= 1}
             aria-label="Prethodna strana"
@@ -61,7 +61,7 @@ export function Pagination({ page, perPage, total, onPageChange, label = 'Strani
             <li key={p} className="hidden md:block">
               <button
                 type="button"
-                className={`${item} ${p === page ? 'bg-forest text-paper' : 'text-ink hover:bg-stone'}`}
+                className={`${item} ${p === page ? 'bg-forest text-paper' : 'text-ink hover:bg-forest/10'}`}
                 aria-current={p === page ? 'page' : undefined}
                 aria-label={`Strana ${p}`}
                 onClick={() => p !== page && onPageChange(p)}
@@ -74,7 +74,7 @@ export function Pagination({ page, perPage, total, onPageChange, label = 'Strani
         <li>
           <button
             type="button"
-            className={`${item} text-forest hover:bg-stone disabled:cursor-not-allowed disabled:opacity-40`}
+            className={`${item} text-forest hover:bg-forest/10 disabled:cursor-not-allowed disabled:opacity-40`}
             onClick={() => onPageChange(page + 1)}
             disabled={page >= last}
             aria-label="Sledeća strana"

@@ -81,6 +81,13 @@
     @media (width >= 48rem) {
       scroll-padding-bottom: 0;
     }
+    /* The trail form's sticky bar lies above that: the caret must not go under it either. */
+    &:has([data-action-bar]) {
+      scroll-padding-bottom: 184px;
+      @media (width >= 48rem) {
+        scroll-padding-bottom: 96px;
+      }
+    }
   }
   body {
     font-size: var(--text-body);

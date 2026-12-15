@@ -223,28 +223,37 @@ copying it.
 | `TextField`, `SelectField`, `ChoiceGroup`, `Checkbox` | `ui/Field.tsx` | all form controls |
 | `ChoiceChip` | `ui/Chip.tsx` | single-choice pill (densities `default` and `compact`) |
 | `SectionHeading` | `ui/SectionHeading.tsx` | section h2 on light grounds |
-| `Avatar` | `ui/Avatar.tsx` | initials, or the photo once uploads work |
+| `Avatar` | `ui/Avatar.tsx` | photo, or initials when there is none or it does not load |
 | `ContourField` | `ui/ContourField.tsx` | decorative contours |
 | `TrailCard`, `TrailCardCompact`, `TrailRow`, `TrailMedia`, `RatingInline` | `trail/TrailCard.tsx` | trail listings |
-| `TrailStats` | `trail/TrailStats.tsx` | the four figures, `compact` / `large`, `paper` / `forest` tone |
+| `TrailStats` | `trail/TrailStats.tsx` | the four figures, `compact` / `medium` (beside a side column, trail page) / `large`, `paper` / `forest` tone; "Najviša tačka" shortens to "Vrh" in phone-width rows; `medium` says "Ukupan uspon" |
 | `DifficultyBadge`, `DifficultyShape`, `DifficultyLegend` | `trail/Difficulty.tsx` | difficulty |
 | `AltitudeRuler` | `trail/AltitudeRuler.tsx` | altitude scale, `paper` / `forest` tone |
 | `TopoSurface` | `trail/TopoSurface.tsx` | no-photo surface |
-| `WeatherPanel` | `weather/WeatherPanel.tsx` | summit weather |
+| `WeatherPanel` | `weather/WeatherPanel.tsx` | summit weather; `band` (home, Paper) and `page` (trail page, Sky ground). `WeatherCard` and `WeatherMessage` are its frame and its message, for loading and failures |
+| `WeatherWarning` | `weather/WeatherWarning.tsx` | severe weather note by `StormKind`: icon, kind in words, detail; also for `storm_warning` notifications |
+| `TrailHeader`, `TrailActions`, `TrailWeather`, `TrailRoute`, `TrailPreparation`, `TrailMarks`, `TrailTransits`, `TrailComments` | `features/trail/*` | sections of the trail page; `TrailTransits` and `TrailComments` take an `action` slot for their forms |
+| `UserPhoto` | `features/trail/UserPhoto.tsx` | optional photo of a comment or crossing; opens in a new tab, disappears when broken |
 | `TextAreaField` | `ui/Field.tsx` | multi-line text, same shell as `TextField` |
-| `Dialog`, `ConfirmDialog` | `ui/Dialog.tsx` | native `<dialog>` modal: Paper, hairline, `rounded-ui`, `shadow-float`, Ink/40 backdrop; Fraunces `text-h3` title; actions right-aligned (stacked on phones); confirm focuses "Odustani" first |
+| `Dialog`, `ConfirmDialog` | `ui/Dialog.tsx` | native `<dialog>` modal: Paper, hairline, `rounded-ui`, `shadow-float`, Ink/40 backdrop; Fraunces `text-h3` title; actions right-aligned (stacked on phones); `error` slot above the actions; confirm focuses "Odustani" first; `placement="sheet"` = full-width bottom sheet, 20 px top corners |
 | `Pagination` | `ui/Pagination.tsx` | pill page buttons, current page solid Forest; phones show arrows + "Strana X od Y" |
 | `StatePanel`, `EmptyState`, `ErrorState`, `NotAvailable` | `feedback/*` | the states of section 11: hairline above, Fraunces `text-h3`, one sentence, one action |
-| `Skeleton`, `SkeletonText`, `LoadingRegion`, `TrailRowsSkeleton` | `feedback/Skeleton.tsx` | Stone pulse blocks; the region carries `aria-busy` and the spoken status |
+| `Skeleton`, `SkeletonText`, `LoadingRegion`, `TrailRowsSkeleton` | `feedback/Skeleton.tsx` | pulse blocks, Stone on Paper, Paper on Stone and Forest (`on`); the region carries `aria-busy` and the spoken status |
 | `SuccessStatus`, `FormAlert` | `feedback/SuccessStatus.tsx` | inline success (`success-bg`) and form-level error (`danger` hairline on white) |
 | `QueryState` | `feedback/QueryState.tsx` | maps a query to loading / error / 501 / empty / success |
 | `PageMessage` | `feedback/PageMessage.tsx` | whole-page message (404, route error) with one h1 and one action |
 | `AppToaster` | `app/AppToaster.tsx` | Sonner, unstyled + tokens: Paper toast, hairline, `shadow-float`; real-time events only |
 | `PasswordField` | `ui/Field.tsx` | `TextField` shell with a 44 px show/hide toggle inside the right edge (`aria-pressed`, "Prikaži lozinku" / "Sakrij lozinku", `Eye` / `EyeOff`) |
-| `AccountMenu` | `layout/AccountMenu.tsx` | header disclosure (≥ 768): avatar + first name, panel Paper / hairline / `shadow-float` with name, email, role, "Administracija" (admins), "Odjavi se" |
+| `AccountMenu` | `layout/AccountMenu.tsx` | header disclosure (≥ 768): avatar + first name, panel Paper / hairline / `shadow-float` with name, email, role, "Moje staze" (authors), "Administracija" (admins), "Odjavi se" |
 | `AuthSplit` | `features/auth/AuthSplit.tsx` | auth page layout of section 12: form column max 440 px, photo 4:5 `rounded-tag` from 1024 (sticky on registration), no overlay or caption |
 | `NoticeBand` | `features/auth/NoticeBand.tsx` | `warning-bg` band with a `warning` icon and bold title (lockout, expired session); a `status` region |
+| `TrailRegister` | `features/trails/TrailRegister.tsx` | filters, count, order, active filters, rows and pages on Stone; `preview` (home, 6 rows) / `full` (`/staze`) |
+| `SearchField`, `ChoiceFields`, `RangeFields` | `features/trails/TrailFilterFields.tsx` | register controls, shared by the bar and the sheet; limits are paired "Od" / "Do" fields with a unit |
 | `ButtonLinkTo` | `ui/Button.tsx` | `ButtonLink` styles on a router `Link` (in-app navigation) |
+| `TrailForm` | `features/trail-form/TrailForm.tsx` | one form for creating and editing a trail, see section 12; `StepsField` is its reorderable list, `TrailFormReview` its preview |
+| `ImagePicker` | `features/uploads/ImagePicker.tsx` | one optional photograph: choose, 3:2 preview, replace, remove, retry; 501 is a Stone note, not an error |
+| `OwnerActions` | `features/trail/OwnerActions.tsx` | "Izmeni stazu" and "Obriši stazu" as quiet Paper links beside the author on the Forest band |
+| `DeleteTrailDialog` | `features/trails/DeleteTrailDialog.tsx` | `ConfirmDialog` that says what goes with the trail and stays open with the reason on failure |
 
 ### Navigation
 
@@ -300,8 +309,9 @@ Use one primary per view. Toggles use `aria-pressed` and change both label and i
 - **Search bar:** a white pill containing labelled segments ("Staza ili vrh", "Planinski masiv")
   and a Forest submit button. The focused segment gets an inset 2 px Forest ring. On phones the
   segments stack in a 24 px-radius box.
-- **File picker:** a pill outline label "Izaberi fotografiju" with an `ImagePlus` icon. The chosen
-  file name, or "Fotografija nije izabrana", sits beside it.
+- **File picker:** a pill outline label "Izaberi fotografiju" with an `ImagePlus` icon. It becomes
+  "Zameni fotografiju" once there is one; "Ukloni fotografiju" is a tertiary button beside it. The
+  photograph itself is shown above, formats and the size limit below.
 
 ### Trail cards
 
@@ -375,8 +385,9 @@ Every new page:
 | Page | Direction |
 |---|---|
 | **Prijava / Registracija** | Split layout: form on Paper on the left (max 440 px), a trail photograph on the right at ≥ 1024. Fraunces h1, a single primary button. Lockout (423) shows a countdown in a warning band; remaining attempts are shown under the password field. |
-| **Detalj staze** | The Forest band pattern from the home page as the header (title, actions, record, rating, large stats). Below it on Paper: photo, altitude ruler and details, the route as a numbered sequence, `WeatherPanel` in the side column, transits as a register list with the record highlighted, then comments. |
-| **Kreiranje / izmena staze** (author) | Single column of up to 720 px with fieldsets (Osnovno, Brojke, Vrh i koordinate, Koraci, Oznake). Steps form an orderable numbered list. A sticky action bar with "Sačuvaj stazu". |
+| **Detalj staze** (built) | Forest band with breadcrumb, title, difficulty, author, the two actions and `medium` stats. A 420 px side column (photo 3:2, `WeatherPanel` `page`, marks) runs over the lower edge of the band onto Paper: the one bold move of the page. On Paper: route as a numbered sequence with the altitude ruler, then preparation. Crossings on Stone with the record set large beside the list, then comments with the average rating at the side. On phones: header, photo over the band edge, weather, marks, route. No map and no elevation profile (the API has no track). |
+| **Kreiranje / izmena staze** (built) | One page, seven numbered sections, hairlines between them, column up to 720 px. From 1024 a sticky list of the sections on the left says what each still needs ("još 3", "proverite unos", "popunjeno", "opciono"); it turns `danger` only after an attempt to publish. The section being read has a Stone ground and a 3 px Forest bar (`aria-current="location"`); a finished one has a solid Forest checkmark, which below 1024 stands beside the section heading. Section spacing 32 + 48 px (28 + 40 on phones). The bold move is the altitude ruler that draws itself beside the summit fields. The last section is a preview of everything entered, formatted; "Nije uneto" and "Proverite unos" are buttons that lead to the field. Sticky action bar (static in windows up to 480 px tall): fields left, as a link to the next open one, "Odustani", "Objavi stazu" / "Sačuvaj izmene" (above the tab bar on phones). The header's own "Objavi stazu" is left out on this page. |
+| **Moje staze** (built) | Register rows on Paper: photo 4:3, range and type, name, difficulty, length, rating; "Izmeni" and "Obriši" at the end (under the figures on phones). Search and order only, newest first. The empty state invites to the first trail. |
 | **Profil autora / moj profil** | Header with avatar, name in Fraunces and the highest summit reached as the one large figure. Trails as a register list. Settings in a separate column of forms. |
 | **Dnevnik prelazaka** | Register rows (date, trail, duration, distance, weather icon), the record marked with `Trophy`. Edit and delete actions at the end of each row; delete asks for confirmation in a dialog. |
 | **Omiljene / praćene** | Lead and side card composition when there are 3 or more; register list otherwise. The empty state links to the register. |
@@ -400,7 +411,9 @@ parallax, carousels or auto-advancing content.
 - **Mobile first.** One column on phones, full-width primary buttons in forms, and the bottom tab
   bar (keep 56 px of space at the bottom of `main`).
 - Splits stack with the text first and the photo after.
-- **Register filters:** a horizontal bar at ≥ 1024, a bottom sheet (`Filteri`) below.
+- **Register filters:** a horizontal bar at ≥ 1024, a bottom sheet (`Filteri`) below. On `/staze` the
+  name field stays on the page at every width, length / ascent / duration open from the bar, and each
+  active filter is a Forest pill with an X (click removes it), followed by "Poništi filtere".
 - **Touch targets** are at least 44 × 44 px. Nothing scrolls sideways at 320 px.
 - Check every page at 1440 × 900, 1280 × 800, 390 × 844 and 320.
 

@@ -27,7 +27,27 @@ export function formatDay(isoDate: string): string {
 }
 
 export const formatTime = (iso: string) => timeFormat.format(new Date(iso))
-export const formatDate = (iso: string) => dateFormat.format(new Date(iso))
+
+/** A date or a datetime; a bare date ("2026-06-06") is a calendar day, not shifted by time zone. */
+export function formatDate(iso: string): string {
+  if (iso.length > 10) return dateFormat.format(new Date(iso))
+  const [y, mo, d] = iso.split('-').map(Number)
+  return dateFormat.format(new Date(y, mo - 1, d))
+}
+
+/** "12:43" today, "14. 12. 2026. u 21:05" on any other day. */
+export function formatMoment(iso: string): string {
+  const day = formatDate(iso)
+  return day === formatDate(new Date().toISOString()) ? formatTime(iso) : `${day} u ${formatTime(iso)}`
+}
+
+const coordinate = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 4, maximumFractionDigits: 4 })
+
+/** 43.395, 'lat' -> "43,3950° severno". */
+export function formatCoordinate(value: number, axis: 'lat' | 'lon'): string {
+  const side = axis === 'lat' ? (value < 0 ? 'južno' : 'severno') : value < 0 ? 'zapadno' : 'istočno'
+  return `${coordinate.format(Math.abs(value))}° ${side}`
+}
 
 /** Serbian plural forms: 1 staza, 2-4 staze, 5+ staza (with the 11-14 exception). */
 export function plural(n: number, one: string, few: string, many: string): string {

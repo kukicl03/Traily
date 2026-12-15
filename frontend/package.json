@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "demo:seed": "node --env-file-if-exists=.env scripts/demo-data/seed.mjs",
+    "demo:clear": "node --env-file-if-exists=.env scripts/demo-data/seed.mjs --clear"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.3.2",

@@ -1,13 +1,20 @@
 import { useCallback, useState } from 'react'
 import { Outlet, ScrollRestoration, useLocation } from 'react-router'
+import type { Location } from 'react-router'
 import { SiteHeader } from '../../components/layout/SiteHeader'
 import { SiteFooter } from '../../components/layout/SiteFooter'
 import { MobileTabBar } from '../../components/layout/MobileTabBar'
 import type { Visitor } from '../../components/layout/navigation'
 import { can } from '../../auth/permissions'
 import { useAuth } from '../../auth/useAuth'
-// TEMPORARY (until phase 3): photo credits for the prototype home photographs.
-import { photoCredits } from '../../prototype/mockData'
+import { photoCredits } from '../../content/photos'
+
+/**
+ * Every address opened directly (not through a link) has the router key "default", so without this
+ * a new address would start at the scroll position of the previous one and ignore its hash.
+ */
+const scrollKey = ({ key, pathname, search, hash }: Location) =>
+  key === 'default' ? pathname + search + hash : key
 
 /** Shared page chrome: skip link, header, <main> landmark, footer, phone tab bar. */
 export function RootLayout() {
@@ -50,7 +57,7 @@ export function RootLayout() {
       </main>
       <SiteFooter credits={photoCredits} />
       <MobileTabBar visitor={visitor} accountOpen={menuOpen} onAccountClick={() => setMenuOpen(!menuOpen)} />
-      <ScrollRestoration />
+      <ScrollRestoration getKey={scrollKey} />
     </>
   )
 }

@@ -5,6 +5,7 @@
 import { useEffect, useId, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { X } from 'lucide-react'
+import { FormAlert } from '../feedback/SuccessStatus'
 import { Button } from './Button'
 
 interface DialogProps {
@@ -18,9 +19,16 @@ interface DialogProps {
   actions?: ReactNode
   /** Close on a click outside the panel. Off for forms with unsaved input. */
   dismissOnBackdrop?: boolean
+  /** `sheet` sits on the bottom edge, full width (phone filters). */
+  placement?: 'center' | 'sheet'
 }
 
-export function Dialog({ open, onClose, title, description, children, actions, dismissOnBackdrop = true }: DialogProps) {
+const placements = {
+  center: 'm-auto max-h-[calc(100dvh-32px)] w-[calc(100%-32px)] max-w-lg rounded-ui border border-line',
+  sheet: 'mx-0 mt-auto mb-0 max-h-[85dvh] w-full max-w-none rounded-t-[20px] border-0 pb-[env(safe-area-inset-bottom)]',
+}
+
+export function Dialog({ open, onClose, title, description, children, actions, dismissOnBackdrop = true, placement = 'center' }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const id = useId()
 
@@ -54,9 +62,9 @@ export function Dialog({ open, onClose, title, description, children, actions, d
       onClick={(e) => {
         if (dismissOnBackdrop && e.target === e.currentTarget) onClose()
       }}
-      className="m-auto max-h-[calc(100dvh-32px)] w-[calc(100%-32px)] max-w-lg overflow-y-auto overscroll-contain rounded-ui border border-line bg-paper p-0 text-ink shadow-float backdrop:bg-ink/40"
+      className={`overflow-y-auto overscroll-contain bg-paper p-0 text-ink shadow-float backdrop:bg-ink/40 ${placements[placement]}`}
     >
-      <div className="flex flex-col gap-5 p-6 md:p-8">
+      <div className={`flex flex-col gap-5 ${placement === 'sheet' ? 'px-4 pt-5 pb-4 md:px-6' : 'p-6 md:p-8'}`}>
         <div className="flex items-start justify-between gap-4">
           <h2 id={`${id}-title`} className="display text-h3 text-forest">
             {title}
@@ -92,6 +100,8 @@ interface ConfirmDialogProps {
   confirmLabel: string
   cancelLabel?: string
   pending?: boolean
+  /** Why the last try failed; the dialog stays open. */
+  error?: string
 }
 
 /** Confirmation for destructive or irreversible actions (delete, reject). */
@@ -104,6 +114,7 @@ export function ConfirmDialog({
   confirmLabel,
   cancelLabel = 'Odustani',
   pending = false,
+  error,
 }: ConfirmDialogProps) {
   return (
     <Dialog
@@ -122,6 +133,8 @@ export function ConfirmDialog({
           </Button>
         </>
       }
-    />
+    >
+      <FormAlert>{error}</FormAlert>
+    </Dialog>
   )
 }

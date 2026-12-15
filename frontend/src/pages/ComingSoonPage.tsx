@@ -3,16 +3,22 @@ import { PageMessage } from '../components/feedback/PageMessage'
 import { ButtonLinkTo } from '../components/ui/Button'
 
 /**
- * Honest placeholder for a protected page whose feature is not built yet. It exists so the
- * route guard (role check) is real and testable; the page says plainly that it is not ready.
+ * Honest placeholder for a page whose feature is not built yet. It exists so
+ * links and route guards are real and testable; the page says plainly that it is not ready.
  */
-export function ComingSoonPage({ title }: { title: string }) {
+export function ComingSoonPage({
+  title,
+  back = { to: paths.home, label: 'Nazad na početnu' },
+}: {
+  title: string
+  back?: { to: string; label: string }
+}) {
   return (
     <PageMessage
       title={title}
       action={
-        <ButtonLinkTo to={paths.home} variant="secondary">
-          Nazad na početnu
+        <ButtonLinkTo to={back.to} variant="secondary">
+          {back.label}
         </ButtonLinkTo>
       }
     >

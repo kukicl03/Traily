@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { paths } from '../../app/paths'
 import { Logo } from '../ui/Logo'
+import { DemoDataNote } from './DemoDataNote'
 
 interface Credit {
   title: string
@@ -12,14 +13,14 @@ const columns = [
   {
     title: 'Istraži',
     links: [
-      { href: '/#staze', label: 'Sve staze' },
+      { href: paths.trails, label: 'Sve staze' },
       { href: '/#popularne', label: 'Popularne staze' },
     ],
   },
   {
     title: 'Za planinare',
     links: [
-      { href: '/#prelasci', label: 'Dnevnik prelazaka' },
+      { href: '/#prelasci', label: 'Beleženje prelaska' },
     ],
   },
   {
@@ -52,15 +53,9 @@ export function SiteFooter({ credits }: { credits: Credit[] }) {
             <ul className="mt-3 flex flex-col">
               {col.links.map((l) => (
                 <li key={l.href}>
-                  {l.href.startsWith('/#') ? (
-                    <a href={l.href} className={footerLink}>
-                      {l.label}
-                    </a>
-                  ) : (
-                    <Link to={l.href} className={footerLink}>
-                      {l.label}
-                    </Link>
-                  )}
+                  <Link to={l.href} className={footerLink}>
+                    {l.label}
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -69,7 +64,7 @@ export function SiteFooter({ credits }: { credits: Credit[] }) {
       </div>
       <div className="border-t border-paper/15">
         <div className="wrap flex flex-col gap-3 py-6 text-caption text-paper/60 md:flex-row md:items-start md:justify-between md:gap-10">
-          <p>Distribuirani računarski sistemi 2026/2027. Prototip: podaci na ovoj stranici su privremeni.</p>
+          <p>Distribuirani računarski sistemi 2026/2027.</p>
           <p className="md:max-w-[60%] md:text-right">
             Fotografije: Wikimedia Commons, CC BY-SA 4.0:{' '}
             {credits.map((c, i) => (
@@ -83,6 +78,7 @@ export function SiteFooter({ credits }: { credits: Credit[] }) {
           </p>
         </div>
       </div>
+      {import.meta.env.DEV && <DemoDataNote />}
     </footer>
   )
 }
