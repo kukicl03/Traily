@@ -242,6 +242,12 @@ to administrators. An account with an earlier rejected request may submit a new 
 | GET | `/admin/reports/{report_id}` | Marko | → `{status: "pending" \| "done" \| "failed"}` |
 | GET | `/admin/reports/{report_id}/download` | Marko | → `application/pdf` |
 
+The user list supports an optional `role` filter and case-insensitive `search` by name or
+email. Results are ordered from newest to oldest. An invalid role returns `400`.
+Deleting a user returns `404` if the account does not exist or `403` for the current
+administrator's own account. A successful deletion applies the database's foreign-key
+rules and invalidates the popular trails and top authors caches.
+
 The role-request list defaults to `pending` and also accepts `approved` and `rejected`.
 Approving or rejecting a request returns `404` if it does not exist and `409` if it has
 already been decided. Rejection requires a nonblank `reason`. The decision, in-app

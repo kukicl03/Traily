@@ -1,8 +1,6 @@
 """Owner: Luka. Data access for `users` and `role_requests` (models/user.py).
 
-To do: the
-filtered user list for GET /admin/users?role=&search=, user counts per role for
-/admin/stats and admin ids (for WebSocket/email).
+To do: user counts per role for /admin/stats and admin ids (for WebSocket/email).
 """
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
@@ -15,6 +13,25 @@ from app.models.user import RoleDecisionEmail, RoleRequest, User
 
 def by_email(email):
     return db.session.scalar(db.select(User).where(User.email == email))
+
+
+def select_users(role, search):
+    stmt = db.select(User).order_by(User.created_at.desc(), User.id.desc())
+    if role is not None:
+        stmt = stmt.where(User.role == role)
+    if search:
+        full_name = db.func.concat(User.first_name, " ", User.last_name)
+        stmt = stmt.where(db.or_(
+            full_name.icontains(search, autoescape=True),
+            User.email.icontains(search, autoescape=True),
+        ))
+    return stmt
+
+
+def delete_user(user_id):
+    """Delete in one statement so PostgreSQL applies its foreign-key actions."""
+    stmt = db.delete(User).where(User.id == user_id).returning(User.id)
+    return db.session.scalar(stmt) is not None
 
 
 def create_user(**fields):
