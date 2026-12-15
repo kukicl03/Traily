@@ -12,6 +12,7 @@
   --color-forest-deep: #182c20;
   --color-moss: #798467;
   --color-lime: #d1e478;
+  --color-lime-hover: #c3d76a;
   --color-bg: #f3f0e7;
   --color-surface: #e4e2d5;
   --color-ink: #20241f;
@@ -33,14 +34,17 @@
   --font-serif: "Fraunces Variable", Georgia, serif;
 
   --text-*: initial;
+  --text-label: 12px;
   --text-caption: 13px;
   --text-caption--line-height: 1.45;
+  --text-small: 15px;
   --text-body: 16px;
   --text-body--line-height: 1.6;
   --text-lead: 19px;
   --text-lead--line-height: 1.5;
   --text-h3: 26px;
   --text-h3--line-height: 1.18;
+  --text-h2-sm: 40px;
   --text-h2: 52px;
   --text-h2--line-height: 1.02;
   --text-h1: 104px;

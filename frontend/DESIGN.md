@@ -1,221 +1,404 @@
 # Traily design system: Outdoor Editorial
 
-Adopted 2026-12-15. It replaces "Teren". Traily should look like a contemporary outdoor product
-crossed with an editorial hiking journal.
+**Status:** approved 2026-12-15. It replaces "Teren"; do not go back to it.
+
+The implemented home page (`http://localhost:5173/`) is the **visual reference** for every page:
+public pages, account, journals, notifications and administration. Read this file before
+building any interface. Change it here first, then in code. Tokens live in the `@theme` block of
+`src/index.css`; use only those, never raw hex or ad-hoc sizes.
+
+Traily should look like a contemporary outdoor product crossed with an editorial hiking journal.
 
 References, for principles only. Do not copy their branding:
 - Oura: editorial restraint, a warm ground, a light serif.
 - Nike: bold type, with photographs doing the talking.
 - Airbnb: functional search and discovery.
 
-Every page uses this one system, from the public home to the admin panel. Change it here first,
-then in code (`src/index.css` `@theme`).
-
-## Principles
+## 1. Principles
 
 1. **The trail data is the content.** Length, ascent, highest point and duration always appear in
-   that order, with tabular figures.
-2. **Asymmetry over symmetry.** Photographs and type sit apart rather than stacked. Sections vary
-   their composition: a lead item with smaller ones beside it, a register list, a dark band. Do not
-   repeat the same card grid.
-3. **Spend boldness in one place per view:** the serif display line, a photograph, or the forest
-   band. Everything around it stays quiet.
-4. **A trail without a photograph still looks intentional**, through its topographic surface (see
-   Photography).
-5. **Never invent data.** There is no elevation profile in the API, so graphics use only real
-   fields. No fake statistics.
-6. **The client talks only to the Engine.** No third-party fonts, tiles or images at runtime; fonts
-   are self-hosted.
+   this order, with tabular figures.
+2. **Asymmetry over symmetry.** Type and photographs sit apart, never text on a darkened photo.
+   Each section on a page uses a different composition: a lead item with smaller ones beside it, a
+   register list, a dark band, a split with a photograph.
+3. **Spend boldness in one place per view:** the display line, a photograph, or the Forest band.
+   Everything around it stays quiet.
+4. **Grounds separate content, not boxes.** Paper, Stone and Forest grounds, hairlines and space do
+   the separating. There are no card shadows and no border-plus-shadow cards.
+5. **Never invent data or statistics.** Graphics use only real API fields; there is no elevation
+   profile in the API.
+6. **Self-contained:** no runtime requests to third-party hosts for fonts, maps or images.
 
-## Brand
+### What to avoid
 
-- **Mark:** a forest disc holding one lime contour line drawn as a summit, with a lime dot at the
-  top for the blaze of a marked trail. It lives in `src/components/ui/Logo.tsx` and
-  `public/favicon.svg`.
-- **Wordmark:** "Traily" in Fraunces 600, optical size 72, tracking −0.035em, in Forest on light
-  grounds and Paper on dark ones. Mark it `translate="no"`.
+These are the commonest signs of a generated page. Do not use:
 
-## Colour
+| Area | Avoid |
+|---|---|
+| Hero | a full-screen stock photo with a dark overlay and huge white text |
+| Effects | glassmorphism, gradients, decorative washes, violet |
+| Cards | a grid of identical rounded cards with the same shadow; a generic bento grid |
+| Labels | ALL-CAPS eyebrow labels on every heading; numbered 01/02/03 markers on things that are not a sequence |
+| Text | meta strings joined with middle dots, `→` appended to buttons, one word accented in a headline |
+| Pages | SaaS template sections, filler copy, fake numbers |
+| Motion | animations without a reason, fade-ins on scroll |
 
-| Token | Name | Hex | Use |
+## 2. Brand
+
+- **Mark** (`LogoMark`): a Forest disc holding one Lime contour line drawn as a summit, plus a Lime
+  dot that recalls the blaze of a marked trail. It is also the favicon (`public/favicon.svg`).
+  Keep a clear space of at least ½ the mark's size around it. Never recolour, outline or rotate it.
+- **Wordmark** (`Logo`): "Traily" in Fraunces 600, optical size 72, tracking −0.035em, Forest on
+  light grounds (`tone="ink"`) and Paper on Forest or Ink (`tone="paper"`). Mark it
+  `translate="no"`.
+- **Voice:** plain, specific Serbian (Latin script), sentence case. Buttons are a verb plus an
+  object: "Zabeleži prelazak", "Sačuvaj prelazak", "Objavi stazu". Error messages say what
+  happened and how to fix it, without apologising.
+
+## 3. Colour
+
+### Palette
+
+| Token | Name | Hex | Role |
 |---|---|---|---|
-| `paper` (= `bg`) | Papir | `#F3F0E7` | page background, cards on dark bands |
-| `stone` (= `surface`) | Kamen | `#E4E2D5` | register section, no-photo surfaces, hover fills |
-| `forest` (= `primary`) | Šuma | `#213B2C` | headings, primary actions, focus ring, the dark band |
+| `paper` | Papir | `#F3F0E7` | page ground; cards on dark bands |
+| `stone` | Kamen | `#E4E2D5` | alternate section ground, no-photo surfaces, hover fills, avatar |
+| `forest` | Šuma | `#213B2C` | headings, primary actions, focus ring, the dark band |
 | `forest-deep` | Šuma tamna | `#182C20` | primary hover |
-| `moss` (= `field`) | Mahovina | `#798467` | field borders, contours, large rank numerals; **never body text** (3.5:1) |
-| `lime` | Limeta | `#D1E478` | selective accent **on Forest only** (CTA, labels, units, unread badge with Forest text) |
+| `moss` | Mahovina | `#798467` | field borders, contours, large rank numerals |
+| `lime` | Limeta | `#D1E478` | selective accent **on Forest only** |
+| `lime-hover` | Limeta tamnija | `#C3D76A` | hover of the lime button |
 | `ink` | Mastilo | `#20241F` | body text, footer ground |
-| `ink-muted` | Mastilo 70 | `#535A4E` | secondary text (≥ 4.5:1 on Paper and Stone) |
+| `ink-muted` | Mastilo 70 | `#535A4E` | secondary text |
 | `line` | Linija | `#D2CFC1` | hairline dividers |
-| `sky` | Nebo | `#2F5F7A` | weather icons only |
-| `danger` | Greška | `#A3301F` | errors, destructive actions |
-| `warning` | Upozorenje | `#7A5200` on `#F4E6C2` | stale forecast, strong wind |
-| `success` | Uspeh | `#2E5A3C` on `#DFE6CF` | confirmations |
 
-Rules:
-- Lime never sits on Paper or Stone as text or as a thin line.
-- On Forest, secondary text is Paper at 70–80% opacity.
-- Colour never carries meaning alone: pair it with text or a shape.
+### Semantic tokens
 
-Avoid:
-- gradients and decorative washes;
-- glassmorphism;
-- violet;
-- dark overlays on photographs;
-- shadows except on floating layers (menu, dialog, filter sheet).
-
-## Typography
-
-| Role | Family | Notes |
+| Token | Value | Use |
 |---|---|---|
-| Display, headings, trail names, large figures | **Fraunces** (variable, opsz + wght) | weight 400, optical sizing auto, tracking −0.025em (`.display` class) |
-| UI and body | **Manrope** (variable) | 500 normal, 600–700 for labels, buttons and figures; `tnum` for data |
+| `bg` | = paper | page background |
+| `surface` | = stone | panels |
+| `primary` | = forest | actions and links |
+| `primary-hover` | = forest-deep | |
+| `field` | = moss | form field borders |
+| `sky` | `#2F5F7A` | weather icons only |
+| `danger` | `#A3301F` | errors, destructive actions |
+| `warning` | `#7A5200` on `warning-bg` `#F4E6C2` | stale forecast, strong wind |
+| `success` | `#2E5A3C` on `success-bg` `#DFE6CF` | confirmations |
+| `sky-bg` | `#DFE5E0` | reserved for weather surfaces |
+
+### Contrast rules
+
+- `ink` and `ink-muted` pass AA on Paper and Stone.
+- Paper text on Forest is about 10:1; Lime on Forest is about 8:1.
+- `moss` is about 3.5:1, so use it **only** for non-text elements and display text of 24 px or more.
+- Lime never appears on Paper or Stone as text or as a thin line. On light grounds use Forest
+  instead (the unread badge pairs Lime with Forest text and a Paper ring).
+- On Forest, secondary text is Paper at 70–80% opacity, and hairlines are Paper at 20–25%.
+- Colour never carries meaning alone: add text, a shape or an icon.
+
+## 4. Typography
+
+| Role | Family | Settings |
+|---|---|---|
+| Display: headings, trail names, large figures | **Fraunces** (variable, opsz + wght, `opsz.css`) | `.display` class: weight 400, optical sizing auto, tracking −0.025em |
+| UI and body | **Manrope** (variable) | 500 body; 600 buttons and meta; 700 labels and figures; `tnum` for every number |
 
 Both fonts are self-hosted through `@fontsource-variable` and include latin-ext, which covers
 č, ć, š, ž and đ.
 
-Scale (px):
+| Token or class | Size / line height | Use |
+|---|---|---|
+| `text-label` | 12 | field labels inside the search bar, stat labels, tab bar |
+| `text-caption` | 13 / 1.45 | meta, help, error text, badges |
+| `text-small` | 15 | chips, nav links, compact figures |
+| `text-body` | 16 / 1.6 | body |
+| `text-lead` | 19 / 1.5 | intro paragraphs |
+| card titles | 21–36 Fraunces | 21–24 register row, 22–25 side card, 30–36 lead card |
+| `text-h3` | 26 / 1.18 | sub-headings; 28–30 Fraunces inside panels |
+| `SectionHeading` | `text-h2-sm` 40 → `text-h2` 52 at ≥ 768, line height 1.02 | every section h2 on light grounds |
+| hero `h1` | 54 phone, 84 tablet, `clamp(78px, 7.1vw, 106px)` at ≥ 1024, line height 0.95 | one per page |
+| large figures | 40–48 Fraunces (stat row), 56 (record), 64–76 (temperature) | |
 
-| Role | Size |
-|---|---|
-| Caption and labels | 12–13 |
-| Body | 16 |
-| Lead | 19 |
-| Card titles | 22–36, by card size |
-| h2 | 52, 40 on phones |
-| Hero h1 | 54 on phones, 84 on tablets, up to 106 at ≥ 1024 (`clamp(78px, 7.1vw, 106px)`) |
-| Figures in stat rows | 40–48 Fraunces |
+Rules:
+- Use sentence case and keep text lines to about 72 characters.
+- Headings use `text-wrap: balance` and paragraphs use `pretty` (both global).
+- A short label above a heading is allowed only when it gives a reason ("Izdvojena staza",
+  "Na fotografiji"), in Lime on Forest, `text-caption` bold.
 
-Write in sentence case. Do not use:
-- all-caps labels;
-- middle-dot meta strings;
-- arrows appended to buttons;
-- one word accented inside a headline.
-
-A short label above a heading is allowed only when it says why the content is there (for example
-"Izdvojena staza" or "Na fotografiji"), set in lime on Forest.
-
-## Spacing and layout
+## 5. Spacing and layout
 
 - **Grid:** 8 px (4 · 8 · 12 · 16 · 24 · 32 · 40 · 48 · 64 · 80 · 96).
-- **Container:** max 1240 px. Side padding is 24 px, or 16 px on phones. Left and right edges are
-  equal, except for a deliberate photo bleed to the viewport edge in the hero.
-- **Section rhythm:** 80–96 px on desktop, 56–64 px on phones. A section starts with its h2. A
-  section's header row may hold the h2 and one action aligned to its baseline.
-- **Radius:**
-  - 2 px: photographs and tags;
-  - 4 px: fields and panels;
-  - full (pill): buttons, chips and the search bar only;
-  - a full circle: the avatar and the mark.
-- No border-and-shadow cards. Content separates through hairlines, ground changes (Paper, Stone,
-  Forest) and space.
+- **Container** `.wrap`: max 1240 px content, side padding 16 px on phones and 24 px from 768.
+  Left and right edges are equal. The only exception is the hero photograph, which bleeds to the
+  viewport edge at ≥ 1024.
+- **Section rhythm:** 56–64 px vertical padding on phones, 80–96 px on desktop. A section that
+  follows the hero starts at 40–48 px so content shows above the fold.
+- **Section header:** `SectionHeading` with an optional one-line intro; one action aligned to the
+  bottom on the right at ≥ 768, stacked below on phones.
+- **Layouts that are in use, so reuse them before inventing:**
+  - asymmetric split 7 : 5 (lead card | side list);
+  - 5 : 6 (sticky photo | form);
+  - content | 380–500 px side column (detail | weather, record);
+  - full-width register list.
+- Use grid columns `minmax(0, …)` so long Serbian words never force horizontal scrolling.
 
-## Photography
+## 6. Radius and borders
 
-- Use authentic landscape and trail photographs only. Do not cover them with dark overlays and do
-  not put captions under them. Credits go in one footer line.
-- **Hero:** the photograph is set apart from the type, on the right at ≥ 1024 bleeding to the
-  viewport edge, and below the search on phones. A Forest data card may overlap its edge.
+| Radius | Use |
+|---|---|
+| `rounded-tag` 2 px | photographs, difficulty tags, small badges |
+| `rounded-ui` 4 px | form fields, panels (weather card), dashed helper boxes |
+| `rounded-pill` | buttons, chips, the search bar, icon buttons, tag pills on Forest |
+| `rounded-full` | avatar, logo disc, step numbers, unread badge |
+
+Borders:
+- Hairlines are 1 px `line` on light grounds and `paper/20` on Forest.
+- Outlines of interactive elements are `forest/25–40`, and full `forest` on hover.
+- Stat cells use a 2 px `forest/15` rule on the left.
+- `shadow-float` is the only shadow, for floating layers only (filter sheet, menus, dialogs).
+
+## 7. Photography and image treatment
+
+- Use authentic landscape and trail photographs only. No dark overlays, no tints, no captions under
+  images. Credits go in one footer line.
 - **Ratios:**
-  - lead card 3:2;
-  - side card 4:5;
-  - register thumbnail 4:3;
-  - form side photo 4:5.
-- **No photo:** a Stone surface with contour lines generated from the trail's own values (seeded by
-  trail id, density from `highest_point_m`), plus the mountain range name.
-- **Contours as graphics:** `ContourField` draws faint Moss lines behind the hero, and Lime lines at
-  low opacity on the Forest band. It is never placed under body text at a contrast that could
-  hurt legibility.
-- Load images lazily, except the hero, with fixed dimensions so there is no layout shift.
 
-## Signature elements
+  | Use | Ratio |
+  |---|---|
+  | hero | 4:3 phone, 16:9 tablet, fills its column at ≥ 1024 |
+  | lead card | 3:2 |
+  | side card | 4:5 |
+  | register thumbnail | 4:3 |
+  | form side photo | 4:5 |
 
-- **Visinski lenjir:** a vertical altitude scale marking `highest_point_m` and the span of
-  `total_ascent_m`. It has Paper and Forest tones.
-- **Hero data card:** a Forest card over the hero photograph naming the place shown and giving its
-  real trail figures. It links to the trail.
-- **Register:** search results line up their figures in columns so trails compare at a glance.
+- Inside a linked card the photo zooms to 1.03 on hover, within its frame.
+- Every `<img>` has `width`, `height` and `alt`, and is `loading="lazy"` except the hero
+  (`fetchPriority="high"`). The alt text describes the place; decorative card photos use `alt=""`
+  because the title is the link text.
+- **No photograph:** `TopoSurface`, a Stone ground with contours generated from the trail itself
+  (seed = trail id, density = `highest_point_m`) plus the mountain range name.
+- **Hero data card:** a Forest card overlapping the photo's edge that names the pictured place with
+  its real trail figures and links to the trail. Detail pages may reuse the pattern once.
 
-## Components
+## 8. Topographic graphics
 
-- **Navigation**
-  - Sticky Paper bar: mark and wordmark, text links, search, bell, avatar, and the primary pill
-    "Objavi stazu".
-  - The active link is Forest and bold, with a 2 px underline.
-  - The bell's unread badge is Lime with Forest text.
-  - On phones: a full-screen menu with Fraunces links, and a bottom bar with four items. The
-    active item is Forest with a top bar.
-- **Search:** a white pill bar with labelled segments (Staza ili vrh, Planinski masiv) and a Forest
-  submit button. Difficulty chips sit below it. On phones the segments stack inside a 24 px-radius
-  box.
-- **Trail cards**
-  - *Lead card:* photo 3:2 with the difficulty tag, a rank numeral in Moss Fraunces (only where the
-    list really is a ranking), meta line, Fraunces title, stat row, then rating and author after a
-    hairline.
-  - *Side card:* photo 4:5 on the left, data on the right.
-  - *Register row:* thumbnail, title block and stat columns.
-  - The whole card is one link. On hover the title underline draws in and the photo zooms 1.03.
-- **Stat row:** small labels, values in Manrope 700 Forest, each cell behind a 2 px Forest/15 rule.
-  The large variant uses 40–48 px Fraunces figures, with units in Moss (Paper) or Lime (Forest).
-- **Difficulty:** text plus a shape: laka ●, srednja ■, zahtevna ◆.
-- **Buttons:** pill-shaped, 44 px minimum height, verb + object labels.
+- `ContourField` (`src/components/ui/ContourField.tsx`) is decorative only (`aria-hidden`):
+  - Moss at opacity ≤ 0.32 on Paper;
+  - Lime at about 0.16 on Forest.
+- Place it absolutely behind a section, partly off-canvas. Interactive elements on top of it have
+  an opaque ground (for example the `compact` chips).
+- Use at most two contour fields per page. Never put them behind dense body text, never animate
+  them, never use them as a pattern fill.
+- Geometry comes from `src/lib/contours.ts`, the same generator as `TopoSurface`.
 
-  | Variant | Look | Where |
-  |---|---|---|
-  | primary | Forest | light grounds |
-  | secondary | Forest outline | light grounds |
-  | tertiary | text link | anywhere |
-  | lime | Lime with Forest text | primary on the Forest band |
-  | ghost-paper | Paper outline | the Forest band |
+## 9. Icons
 
-  Use one primary per view.
-- **Forms:** white fields with a Moss border and 4 px radius, label above, help or error below
-  (linked with `aria-describedby`). Choices are pill chips that turn solid Forest when selected.
-- **Featured trail band:** a Forest ground with Lime contours. It holds a large Fraunces title, the
-  record and rating column, the large stat row, the altitude ruler with details, and the route as
-  a numbered sequence on a vertical line.
-- **Weather panel ("Uslovi na vrhu")**
-  - A Paper card. The current temperature is large Fraunces, readings are in a hairline list, and
-    three days sit side by side.
-  - Strong wind gets a warning tag.
-  - `stale` shows the warning band "Podaci možda nisu aktuelni".
-  - `unavailable` shows a neutral message and never breaks the page.
-- **Tables (user and admin):** hairline rows, a Stone header, tabular numbers, row actions at the
-  end.
-- **States, for every data view:**
-  - a skeleton while loading;
-  - an empty state with an action;
-  - an error with retry;
-  - a success message;
-  - "Funkcija još nije dostupna" for routes that return 501.
+- Use **lucide-react** only, outline style, default stroke. Sizes:
 
-## Motion
+  | Size | Use |
+  |---|---|
+  | 14 px (`size-3.5`) | inline in captions |
+  | 16 px (`size-4`) | in buttons and chips |
+  | 20 px (`size-5`) | navigation |
+  | 24 px (`size-6`) | menu toggle and weather days |
+
+- Icons are `aria-hidden`; their meaning is always in visible text or in an `sr-only` label (icon
+  buttons have `aria-label`).
+- Weather icons are `sky`. Success icons are Forest, or Lime on Forest. Error icons are `danger`.
+- Do not use filled, duotone or emoji icons, and do not draw imitations of brand logos.
+
+## 10. Components
+
+These components are shared. Use them before writing markup; extend a component rather than
+copying it.
+
+| Component | File | Notes |
+|---|---|---|
+| `Logo`, `LogoMark` | `ui/Logo.tsx` | the brand |
+| `SiteHeader` | `layout/SiteHeader.tsx` | navigation |
+| `SiteFooter` | `layout/SiteFooter.tsx` | Ink footer |
+| `MobileTabBar` | `layout/MobileTabBar.tsx` | phone navigation |
+| `Button`, `ButtonLink` | `ui/Button.tsx` | all buttons |
+| `TextField`, `SelectField`, `ChoiceGroup`, `Checkbox` | `ui/Field.tsx` | all form controls |
+| `ChoiceChip` | `ui/Chip.tsx` | single-choice pill (densities `default` and `compact`) |
+| `SectionHeading` | `ui/SectionHeading.tsx` | section h2 on light grounds |
+| `Avatar` | `ui/Avatar.tsx` | initials, or the photo once uploads work |
+| `ContourField` | `ui/ContourField.tsx` | decorative contours |
+| `TrailCard`, `TrailCardCompact`, `TrailRow`, `TrailMedia`, `RatingInline` | `trail/TrailCard.tsx` | trail listings |
+| `TrailStats` | `trail/TrailStats.tsx` | the four figures, `compact` / `large`, `paper` / `forest` tone |
+| `DifficultyBadge`, `DifficultyShape`, `DifficultyLegend` | `trail/Difficulty.tsx` | difficulty |
+| `AltitudeRuler` | `trail/AltitudeRuler.tsx` | altitude scale, `paper` / `forest` tone |
+| `TopoSurface` | `trail/TopoSurface.tsx` | no-photo surface |
+| `WeatherPanel` | `weather/WeatherPanel.tsx` | summit weather |
+
+### Navigation
+
+- **Header:** a sticky Paper bar, 64 px tall (76 px from 768). A hairline appears once the page has
+  scrolled.
+  - Left: logo, then text links in `text-small`, `ink-muted`.
+  - The current page is Forest and bold with a 2 px underline offset 10 px (`aria-current="page"`).
+  - Right: search, bell, avatar with first name (≥ 1440), and the primary pill "Objavi stazu"
+    (≥ 768).
+  - Unread badge: Lime, Forest text, Paper ring.
+- **Below 1024:** a menu button opens a full-screen Paper menu with Fraunces 34 px links.
+- **Phones (< 768):** a bottom tab bar with four items (Staze, Pretraga, Obaveštenja, Profil). The
+  active item is Forest and bold, with a 3 px Forest bar at the top.
+- **Footer:** an Ink ground with the Paper logo, link columns headed in Lime, and one credits line.
+- **Admin:** keeps the same header and adds a left side menu inside its section (Paper links; the
+  active one in Forest with a 2 px left rule). There is no separate admin theme.
+
+### Buttons
+
+Buttons are pill-shaped, at least 44 px tall, `px-5`, Manrope 600. Hover changes the fill; pressing
+moves them down 1 px.
+
+| Variant | Ground | Look |
+|---|---|---|
+| `primary` | light | Forest fill, Paper text |
+| `secondary` | light | Forest/40 outline, Forest text |
+| `tertiary` | any | text link with an underline on hover |
+| `lime` | Forest | Lime fill, Forest text: the primary action on dark bands |
+| `ghost-paper` | Forest | Paper/40 outline |
+| `inverse` | dark photo or band | Paper fill, Forest text |
+
+Use one primary per view. Toggles use `aria-pressed` and change both label and icon
+("Dodaj u omiljene" / "U omiljenim").
+
+### Form controls
+
+- **Fields:** a white ground, 1 px Moss border, `rounded-ui`, at least 48 px tall.
+  - The label sits above in `text-caption` bold; "(opciono)" marks optional fields.
+  - Help or error text goes below, linked with `aria-describedby`.
+  - Focus: a Forest border plus a 2 px `forest/25` ring.
+  - Invalid: a `danger` border and an error message with a `CircleAlert` icon.
+  - Units are shown as a suffix inside the field (km, h, min).
+- **Choices:** `ChoiceGroup` / `ChoiceChip` are native radios drawn as pills. When selected they are
+  solid Forest with Paper text. Multi-select uses `Checkbox`.
+- **Search bar:** a white pill containing labelled segments ("Staza ili vrh", "Planinski masiv")
+  and a Forest submit button. The focused segment gets an inset 2 px Forest ring. On phones the
+  segments stack in a 24 px-radius box.
+- **File picker:** a pill outline label "Izaberi fotografiju" with an `ImagePlus` icon. The chosen
+  file name, or "Fotografija nije izabrana", sits beside it.
+
+### Trail cards
+
+The whole card is one link, and the trail name is the link text. Hover draws the title's underline
+and zooms the photo. Keyboard focus shows a 2 px Forest ring around the card.
+
+- **Lead card** (`TrailCard`): photo 3:2 with the difficulty tag top-left, then:
+  - a rank numeral in Moss Fraunces 64, **only where the list is a real ranking**;
+  - the meta line ("Masiv, tip");
+  - the Fraunces title;
+  - the compact `TrailStats`;
+  - a hairline, then rating, favourites and author.
+- **Side card** (`TrailCardCompact`): photo 4:5 on the left; meta, rank, title, difficulty, stats
+  (≥ 768) and rating on the right.
+- **Register row** (`TrailRow`): thumbnail, title block, and stats in a 440 px column at ≥ 1024 so
+  figures line up from row to row. Rows are separated by hairlines.
+
+### Difficulty
+
+Difficulty is always shown as text plus a shape:
+
+| Value | Shape |
+|---|---|
+| laka | circle ● |
+| srednja | square ■ |
+| zahtevna | diamond ◆ |
+
+The badge is a Paper (on photos) or Stone tag with Forest text. Inline (`DifficultyShape` plus
+label) it is Forest bold `text-caption`. Never encode difficulty by colour.
+
+### Weather
+
+- `WeatherPanel` is a Paper card titled "Uslovi na vrhu" (Fraunces) with the height of the highest
+  point.
+  - The current temperature is large Fraunces Forest with readings for wind, precipitation and
+    visibility in a hairline list.
+  - Three days sit side by side: day, `sky` icon, condition, min / max, wind.
+  - Wind at or above 60 km/h (the backend `STORM_WIND_KMH` default) gets a warning tag with an icon
+    and an `sr-only` "jak vetar".
+- **States:**
+  - `live` shows the update time and the 30-minute refresh note.
+  - `stale` shows a warning band "Podaci možda nisu aktuelni…" with the saved time.
+  - `unavailable` shows a neutral `CloudOff` message.
+- Weather failures never break the rest of the page. The client never calls a weather API.
+
+### Altitude ruler
+
+`AltitudeRuler` marks `highest_point_m` with a diamond and the `total_ascent_m` span as a band, on
+500 m ticks. It has `paper` and `forest` tones.
+
+## 11. States
+
+Every data view implements all four states.
+
+| State | Treatment |
+|---|---|
+| Loading | Skeletons shaped like the real content (`animate-pulse`, Paper or Stone blocks), plus `aria-busy` on the region and a live status ("Tražimo staze…"). No full-page spinners. |
+| Empty | A Fraunces headline that says what is missing, one sentence on what to do, and an action ("Poništi filtere", "Objavi prvu stazu"). No illustrations. |
+| Error | A plain message mapped from the API `code` (never raw server text), plus a "Pokušaj ponovo" action. Form errors sit under their own fields, and focus moves to the first one. |
+| Success | Inline confirmation with `CircleCheck` on `success-bg` in a `role="status"` region, worded with the same verb as the action ("Prelazak je sačuvan."). Toasts only for real-time events. |
+| Not implemented (501) | A neutral panel "Funkcija još nije dostupna" explaining that the feature is coming, never an error. |
+
+## 12. Rules for future pages
+
+Every new page:
+- starts from this file and the existing components;
+- has one `h1`;
+- puts its boldness in one place;
+- uses Paper as the base ground.
+
+| Page | Direction |
+|---|---|
+| **Prijava / Registracija** | Split layout: form on Paper on the left (max 440 px), a trail photograph on the right at ≥ 1024. Fraunces h1, a single primary button. Lockout (423) shows a countdown in a warning band; remaining attempts are shown under the password field. |
+| **Detalj staze** | The Forest band pattern from the home page as the header (title, actions, record, rating, large stats). Below it on Paper: photo, altitude ruler and details, the route as a numbered sequence, `WeatherPanel` in the side column, transits as a register list with the record highlighted, then comments. |
+| **Kreiranje / izmena staze** (author) | Single column of up to 720 px with fieldsets (Osnovno, Brojke, Vrh i koordinate, Koraci, Oznake). Steps form an orderable numbered list. A sticky action bar with "Sačuvaj stazu". |
+| **Profil autora / moj profil** | Header with avatar, name in Fraunces and the highest summit reached as the one large figure. Trails as a register list. Settings in a separate column of forms. |
+| **Dnevnik prelazaka** | Register rows (date, trail, duration, distance, weather icon), the record marked with `Trophy`. Edit and delete actions at the end of each row; delete asks for confirmation in a dialog. |
+| **Omiljene / praćene** | Lead and side card composition when there are 3 or more; register list otherwise. The empty state links to the register. |
+| **Obaveštenja** | A list on Paper: unread items have a Lime-on-Forest dot and bold text, plus a "Označi sve kao pročitano" tertiary button. New real-time items arrive at the top with a live region and no animation beyond a fill fade. |
+| **Administracija** | Same header plus a side menu. Tables use hairline rows, a Stone header, `tnum` and row actions at the end. Totals are plain figures from the API (never invented). The role request list updates live. "Odbij" opens a dialog with a required reason field. The PDF report shows progress and then a download button. |
+
+## 13. Motion
 
 Motion is used only in answer to an action:
-- hover and press on buttons;
-- the title underline and the photo zoom (1.03) on linked cards;
+- button hover and press;
+- card title underline and photo zoom (1.03, 500 ms);
 - opening menus, sheets and dialogs.
 
-There is one entrance on the home hero. Respect `prefers-reduced-motion`. No scroll-triggered
-reveals and no parallax.
+There is one entrance on the home hero (`hero-enter`, 700 ms), with no other load animation.
+`prefers-reduced-motion` disables all of it (global rule in `index.css`). No scroll reveals,
+parallax, carousels or auto-advancing content.
 
-## Responsive
+## 14. Responsive
 
-- **Breakpoints:** 390 · 768 · 1024 · 1440.
-- **Home hero:** one column on phones (type, search, photo); type and photo side by side at
-  ≥ 1024. The hero stays short enough that trails show on the first screen at 1440 × 900.
-- **Popular:** the lead card and side cards sit side by side at ≥ 1024 and stack below.
-- **Register:** filters in a horizontal bar at ≥ 1024, a bottom sheet below.
-- **Touch targets** are at least 44 px. Nothing scrolls sideways at 320 px.
+- **Breakpoints:** 390 (base) · `md` 768 · `lg` 1024 · `xl` 1440. Do not use `sm:`.
+- **Mobile first.** One column on phones, full-width primary buttons in forms, and the bottom tab
+  bar (keep 56 px of space at the bottom of `main`).
+- Splits stack with the text first and the photo after.
+- **Register filters:** a horizontal bar at ≥ 1024, a bottom sheet (`Filteri`) below.
+- **Touch targets** are at least 44 × 44 px. Nothing scrolls sideways at 320 px.
+- Check every page at 1440 × 900, 1280 × 800, 390 × 844 and 320.
 
-## Accessibility
+## 15. Accessibility
 
 WCAG 2.2 AA:
-- text contrast at least 4.5:1, and Moss only for large or non-text elements;
-- a visible focus ring: 2 px Forest on light grounds, Lime on Forest;
-- a skip link;
-- semantic landmarks;
-- one `h1` per page, with heading levels in order;
-- menus and dialogs reachable by keyboard;
-- a live region for results and real-time notifications.
+- Contrast per section 3.
+- **Focus:** visible on every control. 2 px Forest with a 2 px offset on light grounds; Lime on
+  Forest. Cards show a ring through `has-focus-visible`.
+- **Structure:**
+  - a skip link "Preskoči na sadržaj";
+  - landmarks (`header`, `nav` with `aria-label`, `main`, `footer`);
+  - one `h1`, and heading levels never skip.
+- **Forms:**
+  - every field has a visible label;
+  - errors are announced and linked to their fields;
+  - focus goes to the first error;
+  - radios and checkboxes stay native.
+- **Keyboard:**
+  - menus and dialogs open and close by keyboard; Esc closes and returns focus;
+  - dialogs trap focus (still to be added to the mobile menu).
+- **Live regions** for result counts, saved states and real-time notifications.
+- `lang="sr-Latn"`. Proper names that must not be translated use `translate="no"`.

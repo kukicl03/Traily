@@ -1,12 +1,15 @@
+import { memo } from 'react'
 import { trails } from '../mockData'
 import { TrailCard, TrailCardCompact } from '../../components/trail/TrailCard'
 import { ButtonLink } from '../../components/ui/Button'
+import { SectionHeading } from '../../components/ui/SectionHeading'
 
-export function PopularSection() {
+/** Memoized: it takes no props, so filter changes in App do not re-render it. */
+export const PopularSection = memo(function PopularSection() {
   // GET /trails/popular?limit=3 (Redis cache). Ordered by rating, then favourites.
-  const popular = [...trails]
+  const popular = trails
     .filter((t) => t.image_url)
-    .sort((a, b) => (b.average_rating ?? 0) - (a.average_rating ?? 0) || b.favorites_count - a.favorites_count)
+    .toSorted((a, b) => (b.average_rating ?? 0) - (a.average_rating ?? 0) || b.favorites_count - a.favorites_count)
     .slice(0, 3)
   const [lead, ...rest] = popular
 
@@ -15,9 +18,7 @@ export function PopularSection() {
       <div className="wrap">
         <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-end md:gap-10">
           <div>
-            <h2 id="popularne-naslov" className="display text-[40px] leading-[1.02] text-forest md:text-h2">
-              Najbolje ocenjene staze
-            </h2>
+            <SectionHeading id="popularne-naslov">Najbolje ocenjene staze</SectionHeading>
             <p className="mt-3 text-ink-muted">Poredak po prosečnoj oceni planinara, zatim po broju omiljenih.</p>
           </div>
           <ButtonLink href="#pretraga" variant="secondary" className="justify-self-start">
@@ -40,4 +41,4 @@ export function PopularSection() {
       </div>
     </section>
   )
-}
+})

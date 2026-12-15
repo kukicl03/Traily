@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { memo, useId, useState } from 'react'
 import type { FormEvent } from 'react'
 import { CircleAlert, CircleCheck, Cloud, CloudFog, CloudRain, CloudSnow, ImagePlus, Sun } from 'lucide-react'
 import type { TransitWeather } from '../../types/api'
@@ -6,6 +6,7 @@ import { transitWeatherLabel } from '../../i18n/labels'
 import { featuredTrail, transitPhoto } from '../mockData'
 import { Button } from '../../components/ui/Button'
 import { ChoiceGroup, TextField } from '../../components/ui/Field'
+import { SectionHeading } from '../../components/ui/SectionHeading'
 
 /** Same limit as the backend default TRANSIT_MAX_DURATION_MIN (API.md section 7). */
 const MAX_DURATION_MIN = 10080
@@ -42,7 +43,8 @@ function validate(f: FormState): Errors {
 
 const initial: FormState = { date: '', hours: '', minutes: '', distance_km: '', weather: '' }
 
-export function TransitFormSection() {
+/** Memoized: it takes no props, so filter changes in App do not re-render it. */
+export const TransitFormSection = memo(function TransitFormSection() {
   const [form, setForm] = useState<FormState>(initial)
   const [errors, setErrors] = useState<Errors>({})
   const [saved, setSaved] = useState(false)
@@ -92,9 +94,7 @@ export function TransitFormSection() {
         </figure>
 
         <div>
-          <h2 id="prelazak-naslov" className="display text-[40px] leading-[1.02] text-forest md:text-h2">
-            Zabeležite prelazak
-          </h2>
+          <SectionHeading id="prelazak-naslov">Zabeležite prelazak</SectionHeading>
           <p className="mt-3 text-lead text-ink-muted">
             Vaše vreme ulazi u listu prelazaka staze „{featuredTrail.name}“, a najbrži prelazak
             postaje rekord.
@@ -235,4 +235,4 @@ export function TransitFormSection() {
       </div>
     </section>
   )
-}
+})

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import { Check, Heart, Pencil, Star, Trophy } from 'lucide-react'
 import type { TrailTags, WeatherStatus } from '../../types/api'
 import { seasonLabel, startTimeLabel, tagLabel, trailTypeLabel } from '../../i18n/labels'
@@ -33,7 +33,8 @@ function RatingInput({ value, onChange }: { value: number | null; onChange: (v: 
   )
 }
 
-export function FeaturedTrailSection() {
+/** Memoized: it takes no props, so filter changes in App do not re-render it. */
+export const FeaturedTrailSection = memo(function FeaturedTrailSection() {
   const [status, setStatus] = useState<WeatherStatus>('live')
   const [favorite, setFavorite] = useState(trail.is_favorite)
   const [following, setFollowing] = useState(trail.is_following)
@@ -205,4 +206,4 @@ export function FeaturedTrailSection() {
       </div>
     </section>
   )
-}
+})
