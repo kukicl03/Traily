@@ -2,15 +2,15 @@
 
 To do: the
 filtered user list for GET /admin/users?role=&search=, user counts per role for
-/admin/stats, admin ids (for WebSocket/email), and the list for
-GET /admin/role-requests?status=.
+/admin/stats and admin ids (for WebSocket/email).
 """
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import joinedload
 
 from app.extensions import db
 from app.models.enums import RoleRequestStatus
-from app.models.user import RoleRequest, User
+from app.models.user import RoleDecisionEmail, RoleRequest, User
 
 
 def by_email(email):
@@ -58,9 +58,7 @@ def create_role_request(user_id):
     ).on_conflict_do_nothing(
         index_elements=[RoleRequest.user_id], index_where=db.text("status = 'pending'"),
     ).returning(RoleRequest)
-    role_request = db.session.scalar(stmt)
-    db.session.commit()
-    return role_request
+    return db.session.scalar(stmt)
 
 
 def list_role_requests(user_id):
@@ -68,3 +66,41 @@ def list_role_requests(user_id):
         RoleRequest.created_at.desc(), RoleRequest.id.desc(),
     )
     return db.session.scalars(stmt).all()
+
+
+def role_requests_by_status(status):
+    return (db.select(RoleRequest).options(joinedload(RoleRequest.user))
+            .where(RoleRequest.status == status)
+            .order_by(RoleRequest.created_at.desc(), RoleRequest.id.desc()))
+
+
+def lock_user_role(user_id):
+    return db.session.scalar(db.select(User.role).where(User.id == user_id).with_for_update())
+
+
+def role_request_for_decision(request_id):
+    # Lock the applicant first, just as submission does. Then read the request in a
+    # fresh statement so a second administrator sees the first committed decision.
+    applicant_id = db.session.scalar(
+        db.select(User.id).join(RoleRequest, RoleRequest.user_id == User.id)
+        .where(RoleRequest.id == request_id).with_for_update(of=User)
+    )
+    if applicant_id is None:
+        return None
+    return db.session.get(RoleRequest, request_id, populate_existing=True)
+
+
+def enqueue_role_decision_email(request_id):
+    db.session.add(RoleDecisionEmail(request_id=request_id))
+
+
+def next_role_decision_email():
+    return db.session.scalar(
+        db.select(RoleDecisionEmail).where(RoleDecisionEmail.next_attempt_at <= db.func.now())
+        .order_by(RoleDecisionEmail.next_attempt_at, RoleDecisionEmail.request_id)
+        .limit(1).with_for_update(skip_locked=True)
+    )
+
+
+def complete_role_decision_email(job):
+    db.session.delete(job)

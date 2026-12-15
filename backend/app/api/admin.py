@@ -1,7 +1,9 @@
 """Owner: Luka. Admin: users and author role requests (API.md, section 5)."""
-from flask import Blueprint
+from flask import Blueprint, request
+from flask_jwt_extended import current_user
 
-from app.models.enums import Role
+from app.models.enums import Role, RoleRequestStatus
+from app.services import role_request_service
 from app.utils.auth import role_required
 from app.utils.errors import not_implemented
 
@@ -29,7 +31,7 @@ def delete_user(user_id):
 @role_required(Role.ADMIN)
 def list_role_requests():
     """Query: ?status=pending&page=&per_page=. Response: paginated RoleRequest[]."""
-    raise not_implemented()
+    return role_request_service.list_for_admin(request.args.get("status", RoleRequestStatus.PENDING.value))
 
 
 @bp.post("/admin/role-requests/<int:request_id>/approve")
@@ -40,7 +42,7 @@ def approve_role_request(request_id):
     Sends an email in a separate process (workers/email_worker.py), saves + emits a
     `role_decision` notification to the user, and emits `role_request:updated` to `admins`.
     """
-    raise not_implemented()
+    return role_request_service.approve(request_id, current_user.id)
 
 
 @bp.post("/admin/role-requests/<int:request_id>/reject")
@@ -51,4 +53,4 @@ def reject_role_request(request_id):
     Sends an email with the reason in a separate process, saves + emits a `role_decision`
     notification, and emits `role_request:updated` to `admins`.
     """
-    raise not_implemented()
+    return role_request_service.reject(request_id, current_user.id, request.get_json(silent=True))

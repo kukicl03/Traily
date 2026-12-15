@@ -11,6 +11,7 @@ Owners: 🟦 Luka · 🟩 Marko · 🟧 Milan. Changes to someone else's table a
 ```mermaid
 erDiagram
     users ||--o{ role_requests : "submits"
+    role_requests ||--o| role_decision_emails : "queues"
     users ||--o{ trails : "publishes"
     mountain_ranges ||--o{ trails : "contains"
     trails ||--o{ trail_steps : "sections"
@@ -73,6 +74,17 @@ A hiker's request to become an author.
 | created_at | TIMESTAMPTZ | no | |
 
 Constraint: partial unique index `(user_id) WHERE status = 'pending'`, so a user can have at most one pending request.
+
+### 🟦 `role_decision_emails`
+
+Pending SMTP jobs. An admin decision and its job are committed together. The worker removes
+the job after delivery or reschedules it following an SMTP failure.
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| request_id | PK, FK → role_requests.id | no | CASCADE, one pending email per decision |
+| next_attempt_at | TIMESTAMPTZ | no | defaults to now, set to the next retry time on failure |
+| created_at | TIMESTAMPTZ | no | time the decision was queued |
 
 ### 🟩 `mountain_ranges`
 A separate table (not free text), so the "most visited mountain range" report groups correctly. Filled by the seed.
