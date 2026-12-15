@@ -3,13 +3,14 @@
 // focus leaving the menu, and navigation.
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { ChevronDown, LogOut, ShieldCheck } from 'lucide-react'
+import { ChevronDown, LogOut, Mountain, ShieldCheck } from 'lucide-react'
 import type { User } from '../../types/api'
 import { roleLabel } from '../../i18n/labels'
 import { Avatar } from '../ui/Avatar'
 
 interface AccountMenuProps {
   user: User
+  myTrailsHref?: string
   adminHref?: string
   onLogout: () => void
   loggingOut: boolean
@@ -18,7 +19,7 @@ interface AccountMenuProps {
 const item =
   'flex min-h-11 w-full items-center gap-3 rounded-ui px-3 text-left text-small font-semibold text-ink transition-colors hover:bg-stone disabled:cursor-not-allowed disabled:opacity-60'
 
-export function AccountMenu({ user, adminHref, onLogout, loggingOut }: AccountMenuProps) {
+export function AccountMenu({ user, myTrailsHref, adminHref, onLogout, loggingOut }: AccountMenuProps) {
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
@@ -78,6 +79,14 @@ export function AccountMenu({ user, adminHref, onLogout, loggingOut }: AccountMe
           <p className="mt-1.5 text-caption font-bold text-forest">{roleLabel[user.role]}</p>
         </div>
         <ul className="flex flex-col border-t border-line pt-2">
+          {myTrailsHref && (
+            <li>
+              <Link to={myTrailsHref} className={item} onClick={() => setOpen(false)}>
+                <Mountain aria-hidden className="size-4 text-forest" />
+                Moje staze
+              </Link>
+            </li>
+          )}
           {adminHref && (
             <li>
               <Link to={adminHref} className={item} onClick={() => setOpen(false)}>

@@ -20,8 +20,11 @@ Last updated 2026-12-15. Read with [CLAUDE.md](CLAUDE.md) (rules, skills workflo
 | Design-system finalization committed (`e8171a8`) and pushed | done 2026-12-15 |
 | Frontend architecture and phased implementation plan, written to [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) | approved 2026-12-15 |
 | Phase 1: application foundation (IMPLEMENTATION_PLAN.md §13) | done 2026-12-15, committed `c249c2a` |
-| Phase 2: authentication and authorization | done 2026-12-15, committed `d8083db`, pushed; PR to `main` opened |
-| Phases 3–9 | not started; next: phase 3 (homepage and trail discovery integration) |
+| Phase 2: authentication and authorization | done 2026-12-15, committed `d8083db`, pushed; merged to `main` (PR 14, `b0ab768`) |
+| Phase 3: homepage integration and trail discovery | done 2026-12-15, committed with phases 4 and 5 |
+| Phase 4: trail details and summit weather | done 2026-12-15, committed with phases 3 and 5; rating, comment and transit **forms** left out on request (see phase 4) |
+| Phase 5: author functionality and trail management | done 2026-12-15, committed with phases 3 and 4 |
+| Phases 6–9 | not started; next: phase 6 (user functionality) |
 
 ## Approved design decisions (details in DESIGN.md)
 
@@ -229,6 +232,227 @@ role → 403 page inside the layout.
 - Web Design Guidelines audit of the auth pages and navigation: fixed tab bar could cover a
   focused field (→ `scroll-padding-bottom`), `autoComplete="off"` on the street number.
 
+## Phase 3: homepage and trail discovery (2026-12-15)
+
+### What exists
+
+- `src/prototype/` and `public/prototype/photos/` are deleted: **no mock data is left in app code**
+  (the old transit form is in git history at `fc0a632`, `src/prototype/sections/TransitFormSection.tsx`).
+- `src/features/trails/`: `api.ts` (typed GETs), `queries.ts` (query options, `useTrailSearch`),
+  `filters.ts` (one filter object ⇄ URL ⇄ API params), `TrailFilterFields.tsx`, `TrailRegister.tsx`
+  (`preview` on the home page, `full` on `/staze`).
+- `src/features/home/`: Hero, Popular, Register, FeaturedTrail, Transit sections; each loads its own data.
+- `src/pages/TrailsPage.tsx`, `src/pages/TrailPlaceholder.tsx`.
+- `src/lib/`: `useDebouncedDraft` (text that commits after a pause and follows Back/Forward),
+  `useHashTarget` (keeps `/#prelasci` in place while data loads), `media.ts` (image URLs).
+- Cards link to `/staze/:id`; a missing or broken photo falls back to `TopoSurface`.
+
+### Routes
+
+| Route | State |
+|---|---|
+| `/` | real data |
+| `/staze` | real data; URL: `q, masiv, tezina, tip, duzina_od/_do, uspon_od/_do, trajanje_od/_do, sort, strana` |
+| `/staze#pretraga` | same page, cursor in the search field (header icon, phone tab "Pretraga") |
+| `/staze/:id` | **placeholder** that says it is not ready (phase 4) |
+
+Header: Staze, Popularne, Prelasci. "Autori" was removed until `/authors/top` works.
+
+### Endpoints, filters, orders
+
+`GET /mountain-ranges`, `/trails`, `/trails/popular` (501 → fallback), `/trails/{id}`,
+`/trails/{id}/transits?per_page=1` (record), `/trails/{id}/weather`.
+
+- **Server filters:** name, mountain range, difficulty, type. **Orders:** rating, favorites, newest.
+- **Length, ascent, duration:** the API has no such parameters. `completeTrailsQuery` loads *every*
+  page of the server-filtered set (`per_page=100`) and filters and pages that, so counts are exact.
+  Above 500 matches it asks for a narrower search instead of showing partial results.
+- **Not possible:** tags (marked, water, hut, kids, pets): `TrailListItem` does not carry them.
+- Search is debounced 350 ms and cancelled through `signal`. staleTime: ranges ∞, popular 60 s,
+  weather 5 min, the rest 30 s.
+
+### Decisions to confirm
+
+- Popular trails: while the route is 501 the section shows `GET /trails?sort=rating` under the approved
+  heading "Najbolje ocenjene staze"; it becomes "Popularne staze" by itself when the route works.
+- Home page content that changed because the mock version could not be honest: the hero card shows the
+  peak height (1565 m, a fact about the photo) and the number of Rtanj trails; the featured trail has
+  "Otvori stazu" / "Sve staze na masivu" instead of fake favourite / follow / rating toggles; the
+  transit form (it only pretended to save) became a list of what is recorded plus "Izaberite stazu".
+  The form returns on the trail page.
+
+### Verification (2026-12-15)
+
+- `tsc -b`, oxlint, `npm run build`: pass. Vitest: **85/85** (8 files; 26 new, MSW).
+- **Real Engine, isolated:** a temporary database (`drs_e2e`, Redis DB 9, port 5001) filled through the
+  API with 30 trails, ratings, favorites and transits, then removed. Playwright: hero search → `/staze`,
+  all filters and orders, range counts checked against the raw API, Back / Forward / reload, pages,
+  phone sheet (Esc, focus return), broken photo, live weather.
+- **MSW or intercepted only:** network failure and retry, 501 for `/trails`, more than 500 matches,
+  author-only "Objavi stazu".
+- **Dev database:** had 0 trails; filled on 2026-12-15, see "Demo data" below.
+- 1440×900, 1280×800, 768×1024, 390×844, 320: no horizontal overflow; the only console error is the
+  browser's line for the 501 from `/trails/popular`. Screenshots: `.prototype-shots/phase3/`.
+- Web Interface Guidelines audit: field `name`s, long trail names wrap, anchor offset counted twice,
+  duplicate radio group names in bar and sheet: fixed.
+
+### Demo data (2026-12-15)
+
+**Why the pages were empty:** the database had no trails. Engine, CORS, `VITE_API_URL` and response mapping
+were fine (`GET /trails` → 200, `total: 0`, no login needed); `flask seed` creates only the admin and the 12
+mountain ranges. Since the backend works, no MSW mock mode was added.
+
+- `scripts/demo-data/` (see its README): `npm run demo:seed` / `demo:clear`, through the documented API
+  only. The local database now has 22 trails, with ratings, favorites and transits from 4 throwaway hikers.
+- Photographs: 21 from Wikimedia Commons, each of the place it illustrates; credits in
+  `src/content/demoTrailPhotos.json` and `DemoDataNote` (footer, development builds only).
+- Limits: every trail belongs to the admin (no author account can be created while role requests are 501);
+  no Ovčar or Kablar (their range is not seeded and the API cannot add one).
+- Verified on `localhost:5173` against raw API rows: 28 searches and filter combinations, all three orders
+  across both pages, pagination, clear, keyboard order, loading, empty, error and retry, 1440 to 320 px.
+- Fixed: "Najviša tačka" was cut off in phone cards (now "Vrh" at that width, full text for screen
+  readers); an empty light strip under the register on phones; an address opened directly
+  kept the previous address's scroll position and ignored its hash (`scrollKey` in `RootLayout`).
+- Trail list, filters, cards and pagination read against Web Design Guidelines: no further changes needed.
+
+## Phase 4: trail details and summit weather (2026-12-15)
+
+### What exists
+
+| Area | Files |
+|---|---|
+| Page | `pages/TrailPage.tsx`: four parallel requests; only the trail decides whether there is a page |
+| Sections | `features/trail/*`: header, actions, weather, route, preparation, marks, crossings, comments |
+| Data | `features/trails/{api,queries,mutations}.ts`: `trailTransitsQuery` (6 per page), `trailCommentsQuery` (5), `useTrailToggle` (optimistic, rolled back on error) |
+| Weather | `components/weather/{WeatherPanel,WeatherWarning}.tsx`, `severeWeather.ts` |
+| Routes | `/staze/:id` (real), `/autori/:id` (placeholder until phase 6, linked from the trail) |
+
+Endpoints: `GET /trails/{id}`, `/trails/{id}/weather`, `/trails/{id}/transits`, `/trails/{id}/comments`,
+`PUT` and `DELETE /trails/{id}/favorite` and `/follow`.
+
+### Weather states
+
+- **live**: reading, three days, time of update. **stale**: same data, warning in words, "Poslednje
+  poznato" instead of "Sada", time only when `fetched_at` is given. **unavailable**, a failed request and
+  501: a compact message inside the panel. Every state except live is announced (`role="status"`).
+- The Engine owns caching, the backup and the circuit breaker. The client asks once, with no automatic
+  retry, polling or focus refetch; "Proveri ponovo" sends one request per click.
+- Severe days are marked by the backend's default thresholds (60 km/h, 20 mm, WMO ≥ 95), as a reading aid.
+- How to switch states locally: `scripts/demo-data/README.md`.
+
+### Decisions to confirm
+
+- The approved plan puts rating, the transit form and comments with deletion in phase 4; the phase 4
+  request asked for read-only. They are not built. Slots: `action` of `TrailTransits` and
+  `TrailComments`, `ratingAction` of `TrailComments`. Until then "Zabeležite prelazak" on the home page
+  leads to trails that have no form.
+- No map: DESIGN.md forbids third-party requests at runtime; the summit is given as coordinates.
+- Unset marks read "Nije navedeno": the API cannot tell "no" from "not said".
+
+### Verification (2026-12-15)
+
+- **Real Engine, Playwright CLI:** populated and empty trail at 1440×900, 1280×800, 1024, 768×1024,
+  390×844 and 320: no horizontal overflow. All three weather states (Redis keys); favourite and follow on
+  and off, kept after a reload; guest → login → back; comment paging; 404; `/staze/abc`.
+- **Real Engine with an intercepted request:** failed weather and retry, failed favourite, extreme
+  lengths of names, comments and figures.
+- **MSW only:** 401 during an action, revoked token, 403, 501, author's own trail, severe weather,
+  `stale` without a time.
+- `src/test/trailDetail.ts` + `pages/TrailPage.test.tsx`: 31 tests; whole suite 116/116. No mock mode in the app.
+- Console: only the browser's own lines for 404 and, on the home page, 501 from `/trails/popular`.
+
+### Demo data
+
+`scripts/demo-data/details.mjs`: longer steps for 6 trails, 15 comments, crossings with photographs. The
+demo `Midžor` trail has 8 crossings and 6 comments; `Divčibare – Kraljev sto` has none and no photograph.
+
+## Phase 5: author functionality and trail management (2026-12-15)
+
+### Routes (all under `RequireRole author`; admins pass, as in the Engine)
+
+| Path | Page |
+|---|---|
+| `/staze/nova` | `NewTrailPage` (replaces the placeholder) |
+| `/staze/:id/izmena` | `EditTrailPage`; also needs `can_edit` from the API, otherwise a 403 page |
+| `/moje-staze` | `MyTrailsPage`; URL state `q`, `sort`, `strana` |
+
+Entry points: "Moje staze" in the account menu and phone menu, "Objavi stazu" in the header, owner
+controls on the trail page (`OwnerActions`, only when `can_edit`).
+
+### Endpoints
+
+| Endpoint | Used for | Engine |
+|---|---|---|
+| `POST /trails`, `PUT /trails/{id}`, `DELETE /trails/{id}` | create, edit, delete | works, verified for real |
+| `GET /trails?author_id=` with `search`, `sort`, `page` | Moje staze | works, verified for real |
+| `GET /trails/{id}` | prefill (always refetched before editing) | works |
+| `GET /mountain-ranges` | select | works |
+| `POST /uploads/images` | photograph | **501** |
+
+### Form architecture (`features/trail-form/`)
+
+- `schema.ts`: Zod schema from text inputs to `TrailInput`, `toFormValues` (edit), `FIELD_ORDER`,
+  `serverFields` (Engine field → form field and Serbian text), `openFields` (what is missing).
+- `TrailForm.tsx`: one React Hook Form for both modes; seven sections, section list, live ruler, action bar.
+  `progress.ts` holds the sections; `StepsField` uses `useFieldArray`; `TrailFormReview` is the preview.
+- `src/lib/useUnsavedGuard.ts`: question before leaving (`useBlocker`), `beforeunload`, and a `sessionStorage` copy per
+  user when the 60-minute session ends in the middle of the form. Cleared on save, leaving and "Odbaci unos";
+  never written on logout.
+- `features/uploads/`: the file goes out when chosen; `fetch` reports no upload progress, so there is a state, not a percentage.
+
+### Validation
+
+Same as the Engine's `_validate_trail_input`: everything required except the photograph and tags; name ≤ 200;
+length > 0; ascent, summit ≥ 0 (whole); latitude ±90, longitude ±180; duration > 0 (hours + minutes ≤ 59);
+group ≥ 1 and max ≥ min; at least one segment, none empty; image JPG/PNG/WebP ≤ 5 MB. Decimal comma or dot,
+"2.169" is read as 2169. Client-only limits: summit ≤ 8,849 m; whole numbers up to nine digits (database integer).
+
+### Cache
+
+`useSaveTrail`, `useDeleteTrail` (`features/trails/mutations.ts`): the answer becomes the cached detail; trail lists,
+popular, authors and the user's lists are invalidated; the forecast is dropped when the summit moves; a deleted
+trail's data is removed only after leaving its page.
+
+### Verification (2026-12-15)
+
+- `tsc -b`, `npm run lint`, `npm run build`: pass. Vitest 173/173 (57 new: `schema.test.ts`, `authorTrails.test.tsx`).
+- **Real Engine**, as the documented dev admin: login → empty submit → invalid values → reorder → upload (real 501) →
+  leave dialog → double click on publish (one `POST`, 201) → edit (200) → found in Moje staze and `/staze` → delete (204) →
+  404 page. The test trail was deleted; the 22 demo trails are unchanged. A hiker account is refused on all three
+  routes and sees no owner controls. Later repeated with a real `author` account: create, edit, delete its own trail;
+  no controls and a 403 page for the admin's trail.
+- **MSW only** (`src/test/authorTrails.ts`, never in the bundle): successful upload, 403/404/500/501/network answers on save and delete, field errors from the Engine, expired session.
+- Vitest cannot send a jsdom `File` in `FormData`; those tests read the file and drop the body. The multipart
+  request itself was sent from the browser.
+- Playwright at 1440, 1280, 768, 390 and 320: no horizontal overflow, no console errors besides 501/404;
+  every field reached with Tab stays above the sticky bar. Screenshots: `.prototype-shots/phase5/`.
+
+### Form refinement and specification review (2026-12-15)
+
+- Section spacing 96 → 80 px (−17%), phones 80 → 68 px (−15%); gaps between fields 24 → 20 px.
+- Section list: current section (`useCurrentSection`, IntersectionObserver), checkmark for finished sections, also
+  beside the heading below 1024. `openFields` now tells blank from wrong ("još 2" / "proverite unos").
+- Refused attempt: focus on the first open field, the count in the bar turns `danger` and leads to the next open field,
+  all missing fields are read out to screen readers.
+- Preview: now also equipment, segments and all five marks; every "Nije uneto" / "Proverite unos" leads to its
+  field (replaces the separate list of chips). Fixed: a wrong value used to be shown as "Nije uneto".
+- Sticky bar: `scroll-padding-bottom` while it is on the page, static in windows up to 480 px tall.
+- **Against SPEC §3.3**: all fields are present, "dozvoljeni kućni ljubimci" included (`pets_allowed`). Recommended
+  group size is two numbers (min, max), as in the contract.
+- **Discrepancy, photograph**: SPEC §3.3 lists "Slika staze" without "opciono", while §3.4 marks the crossing's
+  photograph "opciono", so it can be read as mandatory. API.md ("Everything is required except `image_url`"), the
+  Engine (`required=False`) and the database (`nullable=True`) make it optional. The form follows the contract.
+  Making it mandatory today would block every publication, since `/uploads/images` is 501. For the team to decide.
+- Verified as `autor@example.com` on the real Engine: 13 invalid values refused, segments added / moved /
+  removed, saved data equal to the entered data, edit, delete, questions on link and Back, `beforeunload` cancelled;
+  Tab through the form at 1280 and 390 without a covered field; 1440 to 320 and 844×390. Vitest 184/184.
+  Screenshots: `.prototype-shots/phase5b/`.
+
+### Open
+
+- No publication or update date in Moje staze: `TrailListItem` has none.
+- Becoming an author is not possible in the app until `/role-requests` and `/admin/*` stop answering 501.
+
 ## Backend status relevant to the UI (checked in `backend/app/api/*.py`)
 
 Working: auth (register/login/logout/me), `/users/me` + password, trails list/detail/CRUD,
@@ -239,13 +463,6 @@ Socket.IO connect works (rooms `user:<id>`, `admins`); `new_transit` notificatio
 `workers/storm_worker.py` is still a stub, so no `storm_warning` yet. Role is read from the DB,
 not the JWT: after `role_decision` refetch `/auth/me`, no re-login. Blocker strategy:
 IMPLEMENTATION_PLAN.md §1.
-
-## Pages and routes
-
-Router: `/` = the prototype home page, `/prijava`, `/registracija`, `/staze/nova` and `/admin`
-(placeholders behind guards), `*` = 404 (phase 2 routes above). Home sections (`npm run dev` in `frontend/`),
-sections: `#vrh` hero (search + difficulty chips feed the register), `#popularne`, `#pretraga` (trail register + filters), `#staza-12` (trail detail + weather
-states), `#prelasci` (transit form). Header/footer links to other pages are placeholders.
 
 ## Verification (2026-12-15)
 
@@ -264,19 +481,15 @@ antialiasing noise (≤ 409 scattered pixels, max channel difference 10/255).
 ## Known issues / open
 
 - `.env.example` missing (see Environment); without `.env` every API call shows the config error.
-- Header main nav and tab bar still point at home anchors (`/#staze`, `/#popularne`, `/#autori`,
-  `/#prelasci`); `#autori` does not exist on the home page yet and "Moji prelasci" is shown to
-  guests (phase 3–4 replace them with real routes).
-- `/staze/nova` and `/admin` are placeholders (phases 5 and 8); no profile, journal or role-request
-  pages yet, so the account menu offers only logout (and Administracija for admins).
-- Author/admin behaviour verified only with MSW (see phase 2 verification).
-- Dialog, pagination and toast have no real consumer yet.
-- Filters not in URL (phase 3).
+- Trail page is read-only for ratings, comments and crossings (see phase 4).
+- A fresh database has no trails: run `npm run demo:seed`.
+- `/autori/:id` and `/admin` are placeholders (phases 6 and 8); no profile, journal or role-request pages yet.
+- Local dev author `autor@example.com` (added 2026-12-15 on request): registered through the API, role set in the
+  local database because `/role-requests` is 501. Password in the gitignored `scripts/demo-data/accounts.local`.
+  A fresh database does not have this account.
+- Toasts have no real consumer yet.
 - After the role changes (admin decision) the client refetches `/auth/me` only on the next
   session check; the realtime refetch comes with phase 7.
-- No PR yet: GitHub CLI is not installed and the GitHub connector failed to authenticate. Open it
-  from https://github.com/kukicl03/Traily/pull/new/feature/nemanja-frontend (body draft:
-  `.prototype-shots/PR_BODY.md`, local only).
 - Date input format follows browser locale (Playwright showed en-US).
 - Photos are CC BY-SA 4.0 (credits in footer via `photoCredits`).
 
@@ -290,25 +503,22 @@ permission.
 
 ## Remaining tasks
 
-1. Review and merge the PR `feature/nemanja-frontend` → `main` (team).
+1. Open the PR for phases 3, 4 and 5: `feature/nemanja-frontend` → `main`.
 2. Phases 1–9 from [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) §13, in order
-   1 → 2 → (3, 4) → 5 → 6 → 7 → 8 → 9.
-3. Known issues above (URL filters → phase 3, nav anchors → phases 3–4, date format).
-4. Open decision before phase 3: popular trails / top authors while the routes return 501
-   (neutral panel by default, or a labelled `GET /trails?sort=rating` stand-in). Token in
-   `localStorage` and the new dependencies (plan §2) were accepted with the plan.
+   6 → 7 → 8 → 9 (1–5 done, except the forms named in phase 4).
+3. Known issues above; "Decisions to confirm" in phase 3.
 
 ## Backend integration blockers (unchanged by phase 1)
 
 501 stubs: `POST /uploads/images`, `/role-requests*`, `GET /trails/popular`, `GET /authors/top`,
 `/notifications*`, all `/admin/*`; `workers/storm_worker.py` is a stub (no `storm_warning`).
 The client handles them with `isNotImplemented` → `NotAvailable` panel. Contract gaps (reported,
-not worked around): no unread-count route without the list, no single-transit route, report id
+not worked around): no list parameters for length, ascent, duration or tags; no unread-count route without the list, no single-transit route, report id
 type unspecified (typed `string | number`).
 
 ## Next step
 
-**Phase 3: homepage and trail discovery integration** (IMPLEMENTATION_PLAN.md §13): replace
-`src/prototype/` data on the home page with `GET /trails` (+ mountain ranges), the trail register
-with filters in the URL, popular trails / top authors per the open 501 decision, real nav targets
-for "Staze" / "Popularne" / "Autori". Keep the approved home composition; compare before/after.
+**Phase 6: user functionality**: hiking journal (crossings: add, edit, delete), favourites, following, ratings,
+comments and profiles (own and author). `TrailTransits` and `TrailComments` already take an `action` slot for
+their forms; `ImagePicker`, `useUnsavedGuard` and `ConfirmDialog` are ready to reuse. Role requests depend on
+501 routes.

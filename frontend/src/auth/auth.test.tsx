@@ -346,7 +346,7 @@ describe('sesija', () => {
 
   it('expires on the token lifetime even without requests', async () => {
     const user = makeUser()
-    const token = fakeJwt(11) // the client ends sessions 10 s before exp
+    const token = fakeJwt(12) // the client ends sessions 10 s before exp
     server.use(meFor(token, user))
     tokenStorage.set(token)
     const app = renderApp('/')

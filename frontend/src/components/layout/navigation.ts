@@ -1,14 +1,18 @@
 import type { User } from '../../types/api'
 
-// Navigation data shared by the header, the phone tab bar and the footer.
-// The main links still point at the home page sections (prototype composition) until phase 3
-// gives them their own pages; they start with `/` so they also work from other routes.
+// Navigation data shared by the header, the phone tab bar and the footer. Only destinations that
+// exist are listed: "Autori" returns with top authors (501 today), the personal diary with its page.
 export const mainNav = [
-  { href: '/#staze', label: 'Staze' },
+  { href: '/staze', label: 'Staze' },
   { href: '/#popularne', label: 'Popularne' },
-  { href: '/#autori', label: 'Autori' },
-  { href: '/#prelasci', label: 'Moji prelasci' },
+  { href: '/#prelasci', label: 'Prelasci' },
 ]
+
+/** /staze and trail pages belong to "Staze"; publishing a trail does not. */
+export const inTrails = (pathname: string) => /^\/staze(\/\d+)?\/?$/.test(pathname)
+
+/** Opens the register with the cursor in the search field. */
+export const searchHref = '/staze#pretraga'
 
 /** What the chrome knows about the visitor (built in RootLayout from useAuth). */
 export type Visitor =

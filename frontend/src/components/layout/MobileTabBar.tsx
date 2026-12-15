@@ -2,6 +2,7 @@ import { Link, useLocation } from 'react-router'
 import { LogIn, Map, Search, User, UserPlus } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { paths } from '../../app/paths'
+import { inTrails, searchHref } from './navigation'
 import type { Visitor } from './navigation'
 
 interface TabBarProps {
@@ -18,23 +19,13 @@ function CurrentBar() {
   return <span aria-hidden className="absolute top-0 left-1/2 h-[3px] w-8 -translate-x-1/2 rounded-b-tag bg-forest" />
 }
 
-function TabLink({ to, label, icon: Icon, current, route }: { to: string; label: string; icon: LucideIcon; current: boolean; route: boolean }) {
-  const content = (
-    <>
+function TabLink({ to, label, icon: Icon, current }: { to: string; label: string; icon: LucideIcon; current: boolean }) {
+  return (
+    <Link to={to} aria-current={current ? 'page' : undefined} className={tab}>
       <Icon aria-hidden className="size-5" />
       {label}
       {current && <CurrentBar />}
-    </>
-  )
-  // Home-section links stay plain anchors (in-page hash navigation); app routes use the router.
-  return route ? (
-    <Link to={to} aria-current={current ? 'page' : undefined} className={tab}>
-      {content}
     </Link>
-  ) : (
-    <a href={to} aria-current={current ? 'page' : undefined} className={tab}>
-      {content}
-    </a>
   )
 }
 
@@ -49,18 +40,18 @@ export function MobileTabBar({ visitor, accountOpen, onAccountClick }: TabBarPro
     >
       <ul className={`grid ${visitor.kind === 'guest' ? 'grid-cols-4' : 'grid-cols-3'}`}>
         <li>
-          <TabLink to="/#staze" label="Staze" icon={Map} current={pathname === paths.home} route={false} />
+          <TabLink to={paths.trails} label="Staze" icon={Map} current={inTrails(pathname)} />
         </li>
         <li>
-          <TabLink to="/#pretraga" label="Pretraga" icon={Search} current={false} route={false} />
+          <TabLink to={searchHref} label="Pretraga" icon={Search} current={false} />
         </li>
         {visitor.kind === 'guest' && (
           <>
             <li>
-              <TabLink to={paths.login} label="Prijava" icon={LogIn} current={pathname === paths.login} route />
+              <TabLink to={paths.login} label="Prijava" icon={LogIn} current={pathname === paths.login} />
             </li>
             <li>
-              <TabLink to={paths.register} label="Registracija" icon={UserPlus} current={pathname === paths.register} route />
+              <TabLink to={paths.register} label="Registracija" icon={UserPlus} current={pathname === paths.register} />
             </li>
           </>
         )}

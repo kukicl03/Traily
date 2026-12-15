@@ -2,8 +2,8 @@
 // AppRoot (session) → RootLayout (chrome) → in-layout error boundary → pages.
 // The home page and the 404 are eager; other pages are lazy chunks (bundle splitting: the auth
 // forms carry React Hook Form + Zod, which the home page does not need).
-// Guards: GuestOnly (login, registration), RequireRole (author / admin areas). The author and
-// admin pages are placeholders until phases 5 and 8; only their protection is real now.
+// Guards: GuestOnly (login, registration), RequireRole (author / admin areas). The author
+// profile and admin pages are placeholders until phases 6 and 8.
 import type { ComponentType } from 'react'
 import { createBrowserRouter } from 'react-router'
 import type { RouteObject } from 'react-router'
@@ -39,9 +39,16 @@ export const routes: RouteObject[] = [
                   { path: 'registracija', lazy: page(() => import('../pages/RegisterPage')) },
                 ],
               },
+              { path: 'staze', lazy: page(() => import('../pages/TrailsPage')) },
+              { path: 'staze/:id', lazy: page(() => import('../pages/TrailPage')) },
+              { path: 'autori/:id', lazy: page(() => import('../pages/AuthorPlaceholder')) },
               {
                 element: <RequireRole roles={['author']} />,
-                children: [{ path: 'staze/nova', lazy: page(() => import('../pages/NewTrailPlaceholder')) }],
+                children: [
+                  { path: 'staze/nova', lazy: page(() => import('../pages/NewTrailPage')) },
+                  { path: 'staze/:id/izmena', lazy: page(() => import('../pages/EditTrailPage')) },
+                  { path: 'moje-staze', lazy: page(() => import('../pages/MyTrailsPage')) },
+                ],
               },
               {
                 element: <RequireRole roles={['admin']} />,

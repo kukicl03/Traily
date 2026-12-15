@@ -1,21 +1,42 @@
+import { useState } from 'react'
+import { Link } from 'react-router'
 import { Heart, Star } from 'lucide-react'
+import { paths } from '../../app/paths'
 import type { TrailListItem } from '../../types/api'
 import { difficultyLabel, trailTypeLabel } from '../../i18n/labels'
 import { formatDecimal, formatInt } from '../../lib/format'
+import { mediaUrl } from '../../lib/media'
 import { DifficultyBadge, DifficultyShape } from './Difficulty'
 import { TrailStats } from './TrailStats'
 import { TopoSurface } from './TopoSurface'
 
-export function TrailMedia({ trail, className = '' }: { trail: TrailListItem; className?: string }) {
-  if (trail.image_url) {
+/** The trail's photograph; the topographic surface when there is none or it does not load. */
+export function TrailMedia({
+  trail,
+  className = '',
+  alt = '',
+  priority = false,
+}: {
+  trail: Pick<TrailListItem, 'id' | 'image_url' | 'highest_point_m' | 'mountain_range'>
+  className?: string
+  /** Empty in cards, where the title is the link text; describes the place on the trail page. */
+  alt?: string
+  /** The main photograph of a page: loaded at once. */
+  priority?: boolean
+}) {
+  const src = mediaUrl(trail.image_url)
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
+  if (src && src !== failedSrc) {
     return (
       <div className={`overflow-hidden rounded-tag bg-stone ${className}`}>
         <img
-          src={trail.image_url}
-          alt=""
+          src={src}
+          onError={() => setFailedSrc(src)}
+          alt={alt}
           width={960}
           height={640}
-          loading="lazy"
+          loading={priority ? 'eager' : 'lazy'}
+          fetchPriority={priority ? 'high' : undefined}
           decoding="async"
           className="size-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
         />
@@ -63,7 +84,7 @@ function Meta({ trail }: { trail: TrailListItem }) {
 }
 
 const titleLink =
-  'underline decoration-transparent decoration-1 underline-offset-[5px] transition-[text-decoration-color] group-hover:decoration-forest after:absolute after:inset-0 focus-visible:outline-none'
+  'wrap-break-word underline decoration-transparent decoration-1 underline-offset-[5px] transition-[text-decoration-color] group-hover:decoration-forest after:absolute after:inset-0 focus-visible:outline-none'
 
 /** Large lead card. The whole card is one link; the name is the accessible link text. */
 export function TrailCard({ trail, rank }: { trail: TrailListItem; rank?: number }) {
@@ -85,9 +106,9 @@ export function TrailCard({ trail, rank }: { trail: TrailListItem; rank?: number
           <div>
             <Meta trail={trail} />
             <h3 className="display mt-1.5 text-[30px] leading-[1.08] text-forest md:text-[36px]">
-              <a href={`#staza-${trail.id}`} className={titleLink}>
+              <Link to={paths.trail(trail.id)} className={titleLink}>
                 {trail.name}
-              </a>
+              </Link>
             </h3>
           </div>
           <TrailStats trail={trail} />
@@ -119,9 +140,9 @@ export function TrailCardCompact({ trail, rank }: { trail: TrailListItem; rank?:
           )}
         </div>
         <h3 className="display -mt-1 text-[22px] leading-[1.12] text-forest md:text-[25px]">
-          <a href={`#staza-${trail.id}`} className={titleLink}>
+          <Link to={paths.trail(trail.id)} className={titleLink}>
             {trail.name}
-          </a>
+          </Link>
         </h3>
         <p className="inline-flex items-center gap-1.5 text-caption font-bold text-forest">
           <DifficultyShape value={trail.difficulty} />
@@ -151,9 +172,9 @@ export function TrailRow({ trail }: { trail: TrailListItem }) {
       <div className="flex min-w-0 flex-col gap-2">
         <Meta trail={trail} />
         <h3 className="display text-[21px] leading-[1.15] text-forest md:text-[24px]">
-          <a href={`#staza-${trail.id}`} className={titleLink}>
+          <Link to={paths.trail(trail.id)} className={titleLink}>
             {trail.name}
-          </a>
+          </Link>
         </h3>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <p className="inline-flex items-center gap-1.5 text-caption font-bold text-forest">
