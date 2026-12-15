@@ -210,12 +210,14 @@ describe('prognoza na vrhu', () => {
   })
 
   it('names severe weather in words', async () => {
-    const [first, ...rest] = weather.live.daily!
-    setup({ weather: { ...weather.live, daily: [{ ...first, wind_max_kmh: 85, precipitation_mm: 32, weather_code: 95 }, ...rest] } })
+    const [first, second, ...rest] = weather.live.daily!
+    const daily = [{ ...first, wind_max_kmh: 85, precipitation_mm: 32, weather_code: 95 }, { ...second, wind_max_kmh: 70 }, ...rest]
+    setup({ weather: { ...weather.live, daily } })
     renderApp('/staze/1')
     await title()
-    expect(await forecast().findByText(/do 85 km\/h\./)).toBeTruthy()
-    expect(forecast().getByText(/32 mm\./)).toBeTruthy()
+    // One note per kind, with every day it is expected on.
+    expect(await forecast().findByText(/\(do 85 km\/h\) i .+ \(do 70 km\/h\)\./)).toBeTruthy()
+    expect(forecast().getByText(/\(32 mm\)\./)).toBeTruthy()
     expect(forecast().getAllByText(/Prognoza za /)).toHaveLength(3)
   })
 })

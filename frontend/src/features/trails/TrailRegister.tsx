@@ -60,7 +60,7 @@ export function TrailRegister({ mode, filters, onChange, page = 1, onPageChange 
       <div
         aria-label="Filteri"
         role="group"
-        className={`mt-8 lg:mt-10 lg:border-y lg:border-forest/20 lg:py-6 ${full ? '' : 'hidden lg:block'}`}
+        className={`mt-8 lg:mt-10 lg:border-b lg:border-forest/20 lg:pb-6 ${full ? '' : 'hidden lg:block lg:border-t lg:pt-6'}`}
       >
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto_minmax(0,1fr)]">
           <SearchField filters={filters} onChange={onChange} />
@@ -99,6 +99,7 @@ export function TrailRegister({ mode, filters, onChange, page = 1, onPageChange 
         className="mt-5 flex flex-wrap items-center justify-between gap-3 focus:outline-none lg:mt-6"
       >
         <div className="flex items-center gap-4">
+          {full && <h2 className="sr-only">Pronađene staze</h2>}
           <p className="tnum font-bold text-forest" role="status">
             {status}
           </p>

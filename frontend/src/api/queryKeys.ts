@@ -12,9 +12,10 @@ import type { AdminUserParams, PageParams, RoleRequestStatus, TrailListParams } 
 export const queryKeys = {
   me: {
     all: ['me'] as const,
-    favorites: (p: PageParams = {}) => ['me', 'favorites', p] as const,
-    followed: (p: PageParams = {}) => ['me', 'followed', p] as const,
-    transits: (p: PageParams = {}) => ['me', 'transits', p] as const,
+    /** The user's own lists are kept whole (api/pages.ts), so they have no page in the key. */
+    favorites: () => ['me', 'favorites'] as const,
+    followed: () => ['me', 'followed'] as const,
+    transits: () => ['me', 'transits'] as const,
     roleRequests: () => ['me', 'role-requests'] as const,
   },
   mountainRanges: ['mountain-ranges'] as const,
@@ -24,8 +25,12 @@ export const queryKeys = {
     list: (params: TrailListParams) => ['trails', 'list', params] as const,
     /** All pages of one filter set (range filters work only on a complete set). */
     complete: (params: TrailListParams) => ['trails', 'list', 'complete', params] as const,
+    populars: () => ['trails', 'popular'] as const,
     popular: (limit: number) => ['trails', 'popular', limit] as const,
     detail: (id: number) => ['trails', 'detail', id] as const,
+    /** Every page of one trail's crossings or comments. */
+    allTransits: (id: number) => ['trails', id, 'transits'] as const,
+    allComments: (id: number) => ['trails', id, 'comments'] as const,
     transits: (id: number, p: PageParams = {}) => ['trails', id, 'transits', p] as const,
     comments: (id: number, p: PageParams = {}) => ['trails', id, 'comments', p] as const,
     weather: (id: number) => ['trails', id, 'weather'] as const,
@@ -37,13 +42,22 @@ export const queryKeys = {
   },
   notifications: {
     all: ['notifications'] as const,
-    list: (p: PageParams & { unread?: boolean } = {}) => ['notifications', p] as const,
+    /** Everything GET /notifications answers for one user; `live` stays apart (nothing to refetch). */
+    lists: (userId: number) => ['notifications', userId, 'list'] as const,
+    recent: (userId: number) => ['notifications', userId, 'list', 'recent'] as const,
+    histories: (userId: number) => ['notifications', userId, 'list', 'history'] as const,
+    history: (userId: number, unread: boolean) => ['notifications', userId, 'list', 'history', { unread }] as const,
+    live: (userId: number) => ['notifications', userId, 'live'] as const,
   },
   admin: {
     all: ['admin'] as const,
     stats: () => ['admin', 'stats'] as const,
+    allUsers: () => ['admin', 'users'] as const,
     users: (params: AdminUserParams = {}) => ['admin', 'users', params] as const,
-    roleRequests: (status: RoleRequestStatus) => ['admin', 'role-requests', status] as const,
-    report: (reportId: string | number) => ['admin', 'report', reportId] as const,
+    allRoleRequests: () => ['admin', 'role-requests'] as const,
+    pendingRequests: () => ['admin', 'role-requests', 'pending'] as const,
+    roleRequests: (status: RoleRequestStatus, page: number) => ['admin', 'role-requests', status, page] as const,
+    currentReport: () => ['admin', 'report', 'current'] as const,
+    report: (reportId: string | number) => ['admin', 'report', 'status', reportId] as const,
   },
 } as const

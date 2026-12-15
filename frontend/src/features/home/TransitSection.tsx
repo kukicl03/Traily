@@ -7,7 +7,7 @@ import { SectionHeading } from '../../components/ui/SectionHeading'
 
 const recorded = [
   ['Datum', 'Dan kada ste prešli stazu.'],
-  ['Vreme prelaska', 'Od polaska do povratka, sa pauzama. Na primer 4 h i 12 min.'],
+  ['Vreme prelaska', 'Od polaska do povratka, sa pauzama. Na primer 4\u00a0h i 12\u00a0min.'],
   ['Distanca', 'Koliko ste stvarno prešli, u kilometrima.'],
   ['Vremenski uslovi', 'Sunčano, oblačno, kiša, sneg ili magla.'],
   ['Fotografija', 'Jedna slika sa staze, ako je imate.'],

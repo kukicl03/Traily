@@ -228,11 +228,11 @@ copying it.
 | `TrailCard`, `TrailCardCompact`, `TrailRow`, `TrailMedia`, `RatingInline` | `trail/TrailCard.tsx` | trail listings |
 | `TrailStats` | `trail/TrailStats.tsx` | the four figures, `compact` / `medium` (beside a side column, trail page) / `large`, `paper` / `forest` tone; "Najviša tačka" shortens to "Vrh" in phone-width rows; `medium` says "Ukupan uspon" |
 | `DifficultyBadge`, `DifficultyShape`, `DifficultyLegend` | `trail/Difficulty.tsx` | difficulty |
-| `AltitudeRuler` | `trail/AltitudeRuler.tsx` | altitude scale, `paper` / `forest` tone |
+| `AltitudeRuler` | `trail/AltitudeRuler.tsx` | altitude scale, `paper` / `forest` tone; always with the note "Visinska skala, ne profil staze." |
 | `TopoSurface` | `trail/TopoSurface.tsx` | no-photo surface |
 | `WeatherPanel` | `weather/WeatherPanel.tsx` | summit weather; `band` (home, Paper) and `page` (trail page, Sky ground). `WeatherCard` and `WeatherMessage` are its frame and its message, for loading and failures |
 | `WeatherWarning` | `weather/WeatherWarning.tsx` | severe weather note by `StormKind`: icon, kind in words, detail; also for `storm_warning` notifications |
-| `TrailHeader`, `TrailActions`, `TrailWeather`, `TrailRoute`, `TrailPreparation`, `TrailMarks`, `TrailTransits`, `TrailComments` | `features/trail/*` | sections of the trail page; `TrailTransits` and `TrailComments` take an `action` slot for their forms |
+| `TrailHeader`, `TrailActions`, `TrailWeather`, `TrailRoute`, `TrailPreparation`, `TrailMarks`, `TrailTransits`, `TrailComments` | `features/trail/*` | sections of the trail page; `TrailTransits` and `TrailComments` carry their own forms and the actions on the user's own rows |
 | `UserPhoto` | `features/trail/UserPhoto.tsx` | optional photo of a comment or crossing; opens in a new tab, disappears when broken |
 | `TextAreaField` | `ui/Field.tsx` | multi-line text, same shell as `TextField` |
 | `Dialog`, `ConfirmDialog` | `ui/Dialog.tsx` | native `<dialog>` modal: Paper, hairline, `rounded-ui`, `shadow-float`, Ink/40 backdrop; Fraunces `text-h3` title; actions right-aligned (stacked on phones); `error` slot above the actions; confirm focuses "Odustani" first; `placement="sheet"` = full-width bottom sheet, 20 px top corners |
@@ -241,10 +241,13 @@ copying it.
 | `Skeleton`, `SkeletonText`, `LoadingRegion`, `TrailRowsSkeleton` | `feedback/Skeleton.tsx` | pulse blocks, Stone on Paper, Paper on Stone and Forest (`on`); the region carries `aria-busy` and the spoken status |
 | `SuccessStatus`, `FormAlert` | `feedback/SuccessStatus.tsx` | inline success (`success-bg`) and form-level error (`danger` hairline on white) |
 | `QueryState` | `feedback/QueryState.tsx` | maps a query to loading / error / 501 / empty / success |
-| `PageMessage` | `feedback/PageMessage.tsx` | whole-page message (404, route error) with one h1 and one action |
-| `AppToaster` | `app/AppToaster.tsx` | Sonner, unstyled + tokens: Paper toast, hairline, `shadow-float`; real-time events only |
+| `PageMessage` | `feedback/PageMessage.tsx` | whole-page message (404, no access, route error) with one h1 and one action; no error code is shown |
+| `AppToaster` | `app/AppToaster.tsx` | Sonner, loaded for signed-in users only, unstyled + tokens: Paper toast, hairline, `shadow-float`; real-time events only, through `showRealtimeToast`. Crossings 6 s; a storm stands on `warning-bg` with a `warning` border for 20 s |
+| `NotificationBell` | `features/notifications/NotificationBell.tsx` | 44 px bell; unread badge Lime, Forest text, Paper ring. From 768 px a 400 px panel (Paper, `shadow-float`), on phones a link to the page |
+| `NotificationRow` | `features/notifications/NotificationRow.tsx` | Kind in words, trail as the title, one line of text, time; unread dot Lime on Forest; a storm on `warning-bg` |
+| `useDisclosure` | `ui/useDisclosure.ts` | Open panel under a button: Esc returns the focus, closes on outside press and blur (bell, account menu) |
 | `PasswordField` | `ui/Field.tsx` | `TextField` shell with a 44 px show/hide toggle inside the right edge (`aria-pressed`, "Prikaži lozinku" / "Sakrij lozinku", `Eye` / `EyeOff`) |
-| `AccountMenu` | `layout/AccountMenu.tsx` | header disclosure (≥ 768): avatar + first name, panel Paper / hairline / `shadow-float` with name, email, role, "Moje staze" (authors), "Administracija" (admins), "Odjavi se" |
+| `AccountMenu` | `layout/AccountMenu.tsx` | header disclosure (≥ 768): avatar + first name, panel Paper / hairline / `shadow-float` with name, email, role, the links of `accountLinks` (`layout/navigation.ts`) with icons, current page on Stone, then "Odjavi se" under a hairline |
 | `AuthSplit` | `features/auth/AuthSplit.tsx` | auth page layout of section 12: form column max 440 px, photo 4:5 `rounded-tag` from 1024 (sticky on registration), no overlay or caption |
 | `NoticeBand` | `features/auth/NoticeBand.tsx` | `warning-bg` band with a `warning` icon and bold title (lockout, expired session); a `status` region |
 | `TrailRegister` | `features/trails/TrailRegister.tsx` | filters, count, order, active filters, rows and pages on Stone; `preview` (home, 6 rows) / `full` (`/staze`) |
@@ -253,36 +256,50 @@ copying it.
 | `TrailForm` | `features/trail-form/TrailForm.tsx` | one form for creating and editing a trail, see section 12; `StepsField` is its reorderable list, `TrailFormReview` its preview |
 | `ImagePicker` | `features/uploads/ImagePicker.tsx` | one optional photograph: choose, 3:2 preview, replace, remove, retry; 501 is a Stone note, not an error |
 | `OwnerActions` | `features/trail/OwnerActions.tsx` | "Izmeni stazu" and "Obriši stazu" as quiet Paper links beside the author on the Forest band |
+| `RatingControl` | `features/trail/RatingControl.tsx` | five native radios drawn as stars (Forest fill, Moss outline) with "4 od 5" in words; sent only with "Sačuvaj ocenu" |
+| `TransitDialog`, `TransitForm`, `TrailPicker` | `features/transits/*` | record or edit a crossing; asks before closing with unsaved input; from the journal the trail is chosen first |
+| `JournalEntry`, `JournalTotals` | `features/transits/*` | one crossing with the day set large; the whole journal in one Fraunces sentence |
+| `SavedList` | `features/saved/SavedList.tsx` | favourites and followed trails: count, pages, "Ukloni" with "Vrati" |
+| `HighestPeak` | `features/authors/HighestPeak.tsx` | the one large figure of a profile, `paper` / `forest` (Lime) |
+| `PersonalFields`, `FieldGroup` | `features/auth/PersonalFields.tsx` | personal data and address, on registration and the profile |
+| `RestoredDraft` | `feedback/RestoredDraft.tsx` | says that unsent input was brought back, with a way to discard it |
 | `DeleteTrailDialog` | `features/trails/DeleteTrailDialog.tsx` | `ConfirmDialog` that says what goes with the trail and stays open with the reason on failure |
 
 ### Navigation
 
 - **Header:** a sticky Paper bar, 64 px tall (76 px from 768). A hairline appears once the page has
   scrolled.
-  - Left: logo, then text links in `text-small`, `ink-muted`.
+  - Left: logo, then text links in `text-small`, `ink-muted`: Staze, Popularne, and "Moji prelasci"
+    (own journal) for members or "Prelasci" (the section on the home page) for guests.
   - The current page is Forest and bold with a 2 px underline offset 10 px (`aria-current="page"`).
   - Right, by session (phase 2):
     - guest: search, secondary "Prijava" and primary "Registracija" (≥ 768);
     - member: search, `AccountMenu`, and the primary pill "Objavi stazu" only for authors and
       admins (≥ 768);
     - while the session is being checked: search only (no flash of guest buttons).
-  - The bell and its unread badge (Lime, Forest text, Paper ring) return with notifications
-    (phase 7); they are not shown before they work.
+  - The bell with its unread badge (Lime, Forest text, Paper ring) stands left of the account, for
+    signed-in users only.
 - **Below 1024:** a menu button opens a full-screen Paper menu with Fraunces 34 px links, then
-  the account block (member: avatar, name, role, "Objavi stazu" if allowed, "Odjavi se"; guest:
+  the account block (member: avatar, name, role, `accountLinks` in two columns, "Objavi stazu" if allowed, "Odjavi se"; guest:
   "Registracija" primary and "Prijava" secondary). Tab cycles inside it; Esc closes it.
 - **Phones (< 768):** a bottom tab bar. Guests: Staze, Pretraga, Prijava, Registracija. Members:
-  Staze, Pretraga, Nalog (opens the full-screen menu). Target set once the pages exist: Staze,
-  Pretraga, Obaveštenja, Profil. The active item is Forest and bold, with a 3 px Forest bar at
+  Staze, Pretraga, Prelasci (own journal), Nalog (opens the full-screen menu). The active item is Forest and bold, with a 3 px Forest bar at
   the top.
 - **Footer:** an Ink ground with the Paper logo, link columns headed in Lime, and one credits line.
+  "Za planinare" holds the own journal, favourites and followed trails for members; "Nalog" the own
+  profile and notifications, or login and registration for guests. On a short page the footer stays at
+  the bottom of the window.
 - **Admin:** keeps the same header and adds a left side menu inside its section (Paper links; the
   active one in Forest with a 2 px left rule). There is no separate admin theme.
+  - 768–1023: the same links in a row with a 2 px underline; phones: they replace the bottom tab bar.
+  - The number of waiting requests is a Lime badge beside "Zahtevi".
+  - No footer and no "Objavi stazu" here. Page headings are smaller (32 px, 40 px from 768).
 
 ### Buttons
 
 Buttons are pill-shaped, at least 44 px tall, `px-5`, Manrope 600. Hover changes the fill; pressing
-moves them down 1 px.
+moves them down 1 px. Pressing a button inside a form leaves the focus in the field: otherwise the
+field's error appears first, the button moves away and the click is lost.
 
 | Variant | Ground | Look |
 |---|---|---|
@@ -327,7 +344,8 @@ and zooms the photo. Keyboard focus shows a 2 px Forest ring around the card.
 - **Side card** (`TrailCardCompact`): photo 4:5 on the left; meta, rank, title, difficulty, stats
   (≥ 768) and rating on the right.
 - **Register row** (`TrailRow`): thumbnail, title block, and stats in a 440 px column at ≥ 1024 so
-  figures line up from row to row. Rows are separated by hairlines.
+  figures line up from row to row. Rows are separated by hairlines. A row's own action ("Ukloni",
+  "Prekini praćenje") comes after the figures on phones, never between them and the title.
 
 ### Difficulty
 
@@ -351,6 +369,7 @@ label) it is Forest bold `text-caption`. Never encode difficulty by colour.
   - Three days sit side by side: day, `sky` icon, condition, min / max, wind.
   - Wind at or above 60 km/h (the backend `STORM_WIND_KMH` default) gets a warning tag with an icon
     and an `sr-only` "jak vetar".
+  - Severe weather: one `WeatherWarning` per kind, which names every day it is expected on.
 - **States:**
   - `live` shows the update time and the 30-minute refresh note.
   - `stale` shows a warning band "Podaci možda nisu aktuelni…" with the saved time.
@@ -388,11 +407,13 @@ Every new page:
 | **Detalj staze** (built) | Forest band with breadcrumb, title, difficulty, author, the two actions and `medium` stats. A 420 px side column (photo 3:2, `WeatherPanel` `page`, marks) runs over the lower edge of the band onto Paper: the one bold move of the page. On Paper: route as a numbered sequence with the altitude ruler, then preparation. Crossings on Stone with the record set large beside the list, then comments with the average rating at the side. On phones: header, photo over the band edge, weather, marks, route. No map and no elevation profile (the API has no track). |
 | **Kreiranje / izmena staze** (built) | One page, seven numbered sections, hairlines between them, column up to 720 px. From 1024 a sticky list of the sections on the left says what each still needs ("još 3", "proverite unos", "popunjeno", "opciono"); it turns `danger` only after an attempt to publish. The section being read has a Stone ground and a 3 px Forest bar (`aria-current="location"`); a finished one has a solid Forest checkmark, which below 1024 stands beside the section heading. Section spacing 32 + 48 px (28 + 40 on phones). The bold move is the altitude ruler that draws itself beside the summit fields. The last section is a preview of everything entered, formatted; "Nije uneto" and "Proverite unos" are buttons that lead to the field. Sticky action bar (static in windows up to 480 px tall): fields left, as a link to the next open one, "Odustani", "Objavi stazu" / "Sačuvaj izmene" (above the tab bar on phones). The header's own "Objavi stazu" is left out on this page. |
 | **Moje staze** (built) | Register rows on Paper: photo 4:3, range and type, name, difficulty, length, rating; "Izmeni" and "Obriši" at the end (under the figures on phones). Search and order only, newest first. The empty state invites to the first trail. |
-| **Profil autora / moj profil** | Header with avatar, name in Fraunces and the highest summit reached as the one large figure. Trails as a register list. Settings in a separate column of forms. |
-| **Dnevnik prelazaka** | Register rows (date, trail, duration, distance, weather icon), the record marked with `Trophy`. Edit and delete actions at the end of each row; delete asks for confirmation in a dialog. |
-| **Omiljene / praćene** | Lead and side card composition when there are 3 or more; register list otherwise. The empty state links to the register. |
-| **Obaveštenja** | A list on Paper: unread items have a Lime-on-Forest dot and bold text, plus a "Označi sve kao pročitano" tertiary button. New real-time items arrive at the top with a live region and no animation beyond a fill fade. |
-| **Administracija** | Same header plus a side menu. Tables use hairline rows, a Stone header, `tnum` and row actions at the end. Totals are plain figures from the API (never invented). The role request list updates live. "Odbij" opens a dialog with a required reason field. The PDF report shows progress and then a download button. |
+| **Profil autora** (built) | Forest band with contours: avatar, name, country, two plain figures, and the highest summit reached in Lime Fraunces 136 (84 on phones) as the bold move. Trails below as register rows, 12 a page. |
+| **Moj profil** (built) | Who is signed in on the left (sticky from 1024): avatar 112, name, role, highest summit (authors), journal totals, links. The form on the right, up to 600 px. Says which data others can see. |
+| **Dnevnik prelazaka** (built) | A field notebook: crossings under their month, the day in Fraunces 80 as the bold move, trail, duration, distance, weather and the photograph (own, otherwise the trail's). Totals of the whole journal in one sentence. "Izmeni" and "Obriši" under each entry. |
+| **Omiljene / praćene** (built) | Favourites: lead and side card composition when there are 3 or more; register rows otherwise. Followed: register rows beside "Šta donosi praćenje". The empty state links to the register. |
+| **Postani autor** (built) | What the role brings as a hairline list; the state of the request on a Stone panel at the side, right after the introduction on phones. |
+| **Obaveštenja** | A list on Paper under its days (Danas, Juče, date), with the filter Sva / Nepročitana; storms stand on `warning-bg`: unread items have a Lime-on-Forest dot and bold text, plus a "Označi sve kao pročitano" tertiary button. New real-time items arrive at the top with a live region and no animation beyond a fill fade. |
+| **Administracija** | Same header plus a side menu. Tables use hairline rows, a Stone header, `tnum` and row actions at the end. Totals are plain figures from the API (never invented). The role request list updates live. "Odbij" opens a dialog with a required reason field. The PDF report shows a spinner without a percentage and then a download button. On phones the role and date move under the name. Only authors and administrators get a role tag (icon and word); "Planinar" is plain text. A list filtered by state does not repeat the state in its rows. |
 
 ## 13. Motion
 

@@ -12,6 +12,7 @@ const codeMessage: Record<ApiErrorCode, string> = {
   CONFLICT: 'Ova radnja je u sukobu sa postojećim podacima.',
   ACCOUNT_LOCKED: 'Nalog je privremeno zaključan zbog previše neuspelih prijava.',
   NOT_IMPLEMENTED: 'Funkcija još nije dostupna.',
+  SERVICE_UNAVAILABLE: 'Servis trenutno nije dostupan. Pokušajte ponovo kasnije.',
   NETWORK_ERROR: 'Server nije dostupan. Proverite vezu i pokušajte ponovo.',
   CONFIG_ERROR: 'Aplikacija nije podešena za povezivanje sa serverom.',
   UNKNOWN_ERROR: 'Došlo je do neočekivane greške. Pokušajte ponovo.',

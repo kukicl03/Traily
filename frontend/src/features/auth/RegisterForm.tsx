@@ -3,7 +3,7 @@
 // logged in with the same credentials; if that fails they land on the login page.
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { Controller, useForm } from 'react-hook-form'
+import { FormProvider, useForm, useFormContext } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { isApiError } from '../../api/errors'
@@ -12,10 +12,10 @@ import { authApi } from '../../auth/api'
 import { useAuth } from '../../auth/useAuth'
 import { FormAlert, SuccessStatus } from '../../components/feedback/SuccessStatus'
 import { Button } from '../../components/ui/Button'
-import { ChoiceGroup, PasswordField, TextField } from '../../components/ui/Field'
+import { PasswordField } from '../../components/ui/Field'
 import { errorMessage, fieldErrors } from '../../i18n/errors'
-import { genderLabel } from '../../i18n/labels'
-import { GENDERS, PASSWORD_HINT, registerSchema, registerServerMessages, todayIso } from './schemas'
+import { EmailField, FieldGroup, PersonalFields } from './PersonalFields'
+import { PASSWORD_HINT, registerSchema, registerServerMessages } from './schemas'
 import type { RegisterInputValues, RegisterValues } from './schemas'
 
 /** Form order, for focusing the first server-reported error. */
@@ -31,18 +31,25 @@ const FIELD_ORDER = [
   'password',
 ] as const satisfies readonly (keyof RegisterValues)[]
 
-function Group({ legend, children }: { legend: string; children: ReactNode }) {
+/** Its own component, so that its fields register after the ones above it: focus on the first error follows that order. */
+function Credentials() {
+  const {
+    register,
+    formState: { errors },
+  } = useFormContext<RegisterInputValues>()
   return (
-    <div className="border-t border-line pt-6">
-      <fieldset className="flex flex-col gap-5">
-        <legend className="mb-5 text-small font-bold text-forest">{legend}</legend>
-        {children}
-      </fieldset>
-    </div>
+    <FieldGroup legend="Podaci za prijavu">
+      <EmailField />
+      <PasswordField label="Lozinka" autoComplete="new-password" help={PASSWORD_HINT} error={errors.password?.message} {...register('password')} />
+      <PasswordField
+        label="Ponovite lozinku"
+        autoComplete="new-password"
+        error={errors.password_confirm?.message}
+        {...register('password_confirm')}
+      />
+    </FieldGroup>
   )
 }
-
-const genderOptions = GENDERS.map((g) => ({ value: g, label: genderLabel[g] }))
 
 export function RegisterForm() {
   const { login } = useAuth()
@@ -52,14 +59,7 @@ export function RegisterForm() {
   const [formError, setFormError] = useState<ReactNode>(null)
   const [created, setCreated] = useState(false)
 
-  const {
-    register,
-    handleSubmit,
-    setError,
-    setFocus,
-    control,
-    formState: { errors, isSubmitting },
-  } = useForm<RegisterInputValues, unknown, RegisterValues>({
+  const form = useForm<RegisterInputValues, unknown, RegisterValues>({
     resolver: zodResolver(registerSchema),
     defaultValues: {
       first_name: '',
@@ -73,6 +73,13 @@ export function RegisterForm() {
       password_confirm: '',
     },
   })
+
+  const {
+    handleSubmit,
+    setError,
+    setFocus,
+    formState: { isSubmitting },
+  } = form
 
   const loginHref = next ? `${paths.login}?${new URLSearchParams({ next })}` : paths.login
 
@@ -119,68 +126,13 @@ export function RegisterForm() {
   })
 
   return (
-    <>
+    <FormProvider {...form}>
       <form noValidate onSubmit={onSubmit} className="flex flex-col gap-8" aria-label="Registracija">
         <FormAlert>{formError}</FormAlert>
 
-        <Group legend="Lični podaci">
-          <div className="grid gap-5 md:grid-cols-2">
-            <TextField label="Ime" autoComplete="given-name" error={errors.first_name?.message} {...register('first_name')} />
-            <TextField label="Prezime" autoComplete="family-name" error={errors.last_name?.message} {...register('last_name')} />
-          </div>
-          <TextField
-            label="Datum rođenja"
-            type="date"
-            autoComplete="bday"
-            max={todayIso()}
-            error={errors.birth_date?.message}
-            {...register('birth_date')}
-          />
-          <Controller
-            control={control}
-            name="gender"
-            render={({ field, fieldState }) => (
-              <ChoiceGroup
-                legend="Pol"
-                name={field.name}
-                value={field.value ?? ''}
-                onChange={field.onChange}
-                onBlur={field.onBlur}
-                inputRef={field.ref}
-                options={genderOptions}
-                error={fieldState.error?.message}
-              />
-            )}
-          />
-        </Group>
+        <PersonalFields />
 
-        <Group legend="Adresa">
-          <TextField label="Država" autoComplete="country-name" error={errors.country?.message} {...register('country')} />
-          <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-4">
-            <TextField label="Ulica" autoComplete="address-line1" error={errors.street?.message} {...register('street')} />
-            <TextField label="Broj" autoComplete="off" error={errors.street_number?.message} {...register('street_number')} />
-          </div>
-        </Group>
-
-        <Group legend="Podaci za prijavu">
-          <TextField
-            label="Email"
-            type="email"
-            autoComplete="email"
-            inputMode="email"
-            autoCapitalize="none"
-            spellCheck={false}
-            error={errors.email?.message}
-            {...register('email')}
-          />
-          <PasswordField label="Lozinka" autoComplete="new-password" help={PASSWORD_HINT} error={errors.password?.message} {...register('password')} />
-          <PasswordField
-            label="Ponovite lozinku"
-            autoComplete="new-password"
-            error={errors.password_confirm?.message}
-            {...register('password_confirm')}
-          />
-        </Group>
+        <Credentials />
 
         <div className="flex flex-col gap-4">
           <Button type="submit" variant="primary" className="w-full" disabled={isSubmitting} aria-busy={isSubmitting || undefined}>
@@ -195,6 +147,6 @@ export function RegisterForm() {
           Prijavite se
         </Link>
       </p>
-    </>
+    </FormProvider>
   )
 }

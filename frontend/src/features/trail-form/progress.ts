@@ -53,22 +53,22 @@ export function sectionState({ id, fields }: SectionInfo, values: TrailFormValue
   return { done: true, note: 'popunjeno' }
 }
 
-/** The section being read: the last one that crossed a line a third of the way down the window. */
+/** A third of the way down the window. */
+const READING_LINE = 0.33
+
+/** The section being read: the last one whose top crossed the reading line, or the first one. */
 export function useCurrentSection(): string {
   const [current, setCurrent] = useState(sectionOrder[0].id)
   useEffect(() => {
     if (!('IntersectionObserver' in window)) return
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entered = entries.find((e) => e.isIntersecting)
-        if (entered) setCurrent(entered.target.id)
-      },
-      { rootMargin: '-33% 0px -67% 0px' },
-    )
-    for (const { id } of sectionOrder) {
-      const section = document.getElementById(id)
-      if (section) observer.observe(section)
+    const elements = sectionOrder.map(({ id }) => document.getElementById(id)).filter((el) => el !== null)
+    // Measured rather than read from the entries: a jump to the top leaves no section on the line.
+    const measure = () => {
+      const line = window.innerHeight * READING_LINE + 1
+      setCurrent((elements.findLast((el) => el.getBoundingClientRect().top <= line) ?? elements[0]).id)
     }
+    const observer = new IntersectionObserver(measure, { rootMargin: `-${READING_LINE * 100}% 0px -${100 - READING_LINE * 100}% 0px` })
+    for (const element of elements) observer.observe(element)
     return () => observer.disconnect()
   }, [])
   return current

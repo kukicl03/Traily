@@ -1,6 +1,6 @@
 // The author's side of the Engine for tests: POST/PUT/DELETE /trails and POST /uploads/images in
 // the shapes of docs/API.md §4 and §6, on top of the trail page and list handlers. Never imported
-// by the application. The real upload route still answers 501, which is the default here too.
+// by the application. Upload answers 501 by default here; a test that needs it says so.
 import { http, HttpResponse } from 'msw'
 import type { TrailDetail, TrailInput, User } from '../types/api'
 import { makeUser } from './renderApp'

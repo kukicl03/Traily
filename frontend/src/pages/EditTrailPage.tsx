@@ -41,7 +41,6 @@ function EditTrail({ id }: { id: number }) {
   if (!can.editTrail(trail))
     return (
       <PageMessage
-        kicker="403"
         title="Ovu stazu ne možete da menjate"
         action={
           <ButtonLinkTo to={paths.trail(id)} variant="primary">

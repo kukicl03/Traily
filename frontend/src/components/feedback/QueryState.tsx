@@ -28,7 +28,8 @@ export function QueryState<T>({
   children,
 }: QueryStateProps<T>) {
   if (query.isPending) return <>{loading}</>
-  if (query.isError)
+  // A failed refresh in the background does not take away what is already on the screen.
+  if (query.isError && query.data === undefined)
     return (
       <ErrorState
         error={query.error}

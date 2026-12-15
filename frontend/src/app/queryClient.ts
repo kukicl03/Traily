@@ -12,9 +12,15 @@ export function createQueryClient() {
     defaultOptions: {
       queries: {
         staleTime: 30_000,
+        // By default TanStack Query pauses everything while the browser says it is offline: a saved
+        // trail would look saved, and a page would stay a skeleton. The Engine may also be on this
+        // machine or the local network. So requests are always sent, and a failure is shown as one.
+        networkMode: 'always',
+        // `always` would turn this off.
+        refetchOnReconnect: true,
         retry: (failureCount, error) => failureCount < 1 && isTransient(error),
       },
-      mutations: { retry: false },
+      mutations: { retry: false, networkMode: 'always' },
     },
   })
 }

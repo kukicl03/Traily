@@ -51,6 +51,24 @@ describe('apiFetch', () => {
     expect(auth).toBeNull()
   })
 
+  it('turns a page that is not JSON into an ApiError (VITE_API_URL points somewhere else)', async () => {
+    server.use(http.get(`${API}/trails`, () => HttpResponse.html('<!doctype html><title>Traily</title>')))
+    const error = await caught(api.get('/trails'))
+    expect(error.code).toBe('UNKNOWN_ERROR')
+    expect(errorMessage(error)).toBe('Došlo je do neočekivane greške. Pokušajte ponovo.')
+  })
+
+  it('reports a connection lost in the middle of the answer as a network error', async () => {
+    const broken = new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('{"items": ['))
+        controller.error(new TypeError('terminated'))
+      },
+    })
+    server.use(http.get(`${API}/trails`, () => new HttpResponse(broken, { headers: { 'Content-Type': 'application/json' } })))
+    expect((await caught(api.get('/trails'))).code).toBe('NETWORK_ERROR')
+  })
+
   it('sends JSON bodies and resolves 204 to undefined', async () => {
     let body: unknown
     server.use(

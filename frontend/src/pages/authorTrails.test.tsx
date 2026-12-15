@@ -86,6 +86,31 @@ describe('pristup', () => {
 })
 
 describe('nova staza', () => {
+  it('does not write a late answer into the next user’s cache', async () => {
+    const { user, queryClient } = setup('/staze/nova')
+    await heading('Nova staza')
+    server.use(
+      http.post(`${API}/trails`, async () => {
+        await delay(60)
+        return HttpResponse.json(own({ id: 100 }), { status: 201 })
+      }),
+    )
+    await fillNewTrail()
+    await user.click(publish())
+    act(() => {
+      queryClient.clear()
+      tokenStorage.set(fakeJwt(3600, 2))
+      queryClient.setQueryData(queryKeys.me.all, makeUser({ id: 2 }))
+    })
+    const writes = vi.fn()
+    const stop = queryClient.getQueryCache().subscribe((e) => {
+      if (e.type === 'updated' && e.action.type === 'success' && e.action.manual) writes(e.query.queryKey)
+    })
+    await delay(150)
+    stop()
+    expect(writes).not.toHaveBeenCalled()
+  })
+
   it('sends the contract exactly, opens the new trail and refreshes the lists', async () => {
     const { engine, user, location, queryClient } = setup('/staze/nova')
     await heading('Nova staza')

@@ -25,7 +25,7 @@ export function Avatar({ user, size = 36 }: { user: Pick<UserSummary, 'first_nam
     <span
       aria-hidden
       style={style}
-      className="grid shrink-0 place-items-center rounded-full bg-stone text-caption font-bold text-forest ring-1 ring-forest/15"
+      className={`grid shrink-0 place-items-center rounded-full bg-stone text-forest ring-1 ring-forest/15 ${size < 80 ? 'text-caption font-bold' : 'display text-[40px]'}`}
     >
       {user.first_name[0]}
       {user.last_name[0]}

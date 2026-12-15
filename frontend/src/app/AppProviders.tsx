@@ -1,12 +1,10 @@
-// Provider stack. Order matters for later phases:
-// QueryClientProvider → AuthProvider (phase 2, needs the client to clear the cache on logout)
-// → SocketProvider (phase 7, needs the token) → router.
+// Outside the router: QueryClientProvider. Inside it (AppRoot): AuthProvider, which needs the client
+// to clear the cache on logout, then RealtimeProvider, which needs the session.
 import { lazy, Suspense, useState } from 'react'
 import type { ReactNode } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { env } from '../config/env'
 import { createQueryClient } from './queryClient'
-import { AppToaster } from './AppToaster'
 
 const QueryDevtools = env.queryDevtools
   ? lazy(() => import('@tanstack/react-query-devtools').then((m) => ({ default: m.ReactQueryDevtools })))
@@ -19,7 +17,6 @@ export function AppProviders({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       {children}
-      <AppToaster />
       {QueryDevtools && (
         <Suspense fallback={null}>
           <QueryDevtools initialIsOpen={false} />

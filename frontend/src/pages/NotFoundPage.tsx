@@ -5,7 +5,6 @@ import { ButtonLinkTo } from '../components/ui/Button'
 export default function NotFoundPage() {
   return (
     <PageMessage
-      kicker="404"
       title="Ova stranica ne postoji"
       action={
         <ButtonLinkTo to={paths.home} variant="primary">

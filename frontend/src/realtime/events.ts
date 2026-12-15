@@ -1,9 +1,10 @@
-// Socket.IO contract (docs/API.md §8), typed once so the phase 7 SocketProvider and
-// `useSocketEvent` hook cannot drift from it. Server → client only; the client emits nothing
+// Socket.IO contract (docs/API.md §8), typed once so RealtimeProvider and
+// `useSocketEvent` cannot drift from it. Server → client only; the client emits nothing
 // (all actions go through REST).
 //
-// Connection (phase 7): `io(env.apiOrigin, { auth: { token } })`, one socket per access token,
-// reconnect after login / logout. `connect_error` with "unauthorized" → `emitSessionExpired()`.
+// Sent by the Engine today: `notification` (new_transit) and `role_request:created`. The storm worker
+// and the admin routes are stubs, so `storm_warning`, `role_decision` and `role_request:updated` are
+// handled here but arrive only once the backend sends them.
 import type { Notification, RoleRequest } from '../types/api'
 
 export interface ServerToClientEvents {
@@ -15,6 +16,6 @@ export interface ServerToClientEvents {
   'role_request:updated': (payload: RoleRequest) => void
 }
 
-export type ClientToServerEvents = Record<never, never>
-
 export type ServerEventName = keyof ServerToClientEvents
+
+export const SERVER_EVENTS = ['notification', 'role_request:created', 'role_request:updated'] as const satisfies readonly ServerEventName[]

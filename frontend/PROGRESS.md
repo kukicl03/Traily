@@ -24,7 +24,11 @@ Last updated 2026-12-15. Read with [CLAUDE.md](CLAUDE.md) (rules, skills workflo
 | Phase 3: homepage integration and trail discovery | done 2026-12-15, committed with phases 4 and 5 |
 | Phase 4: trail details and summit weather | done 2026-12-15, committed with phases 3 and 5; rating, comment and transit **forms** left out on request (see phase 4) |
 | Phase 5: author functionality and trail management | done 2026-12-15, committed with phases 3 and 4 |
-| Phases 6–9 | not started; next: phase 6 (user functionality) |
+| Phase 6: user functionality and profiles | done 2026-12-15, committed `22da864` with phase 7 |
+| Phase 7: Socket.IO and notifications | **done** 2026-12-15, committed `22da864` with phase 6; the list of notifications waits for the Engine (501) |
+| Phase 8: administration and reports | **done** in the client (2026-12-15), committed together with the other phases 8 to 9B; every `/admin/*` route of the Engine is still 501 |
+| Phase 9A: visual and UX audit of the whole application | **done** 2026-12-15, committed together with the other phases 8 to 9B |
+| Phase 9B: final technical testing, real backend integration, compliance with docs/SPEC.md | **done** for what the Engine has (2026-12-15), committed together with the other phases 8 to 9B; blocked parts in [INTEGRATION_STATUS.md](INTEGRATION_STATUS.md) |
 
 ## Approved design decisions (details in DESIGN.md)
 
@@ -87,7 +91,7 @@ Layers: `pages → features (phase 2+) → components / api / app / realtime →
 | Router | `src/app/router.tsx`, `paths.ts`, `layouts/RootLayout.tsx`, `RouteError.tsx` | Data mode. Root layout (skip link, header, `main#glavni`, footer, tab bar, `ScrollRestoration`) with `AppCrash` boundary; pathless child with `RouteError` (keeps the chrome). Registered: `/` (eager) and `*` 404. `paths.ts` holds every plan §4 path; later phases register their pages there as `lazy`. |
 | Providers | `src/app/AppProviders.tsx`, `src/main.tsx` | QueryClientProvider (one client per tree) → router; `AppToaster`; devtools only in dev with `VITE_ENABLE_QUERY_DEVTOOLS=true` (lazy chunk). Slots documented for AuthProvider / SocketProvider. |
 | Toasts | `src/app/AppToaster.tsx`, `src/app/toast.ts` | Sonner, unstyled + tokens, Serbian container label, above the phone tab bar; `showRealtimeToast({id,…})` dedupes by id. Real-time events only (DESIGN §11). |
-| Real-time contract | `src/realtime/events.ts` | Typed `ServerToClientEvents` from API.md §8 (`notification`, `role_request:created`, `role_request:updated`); no socket yet (phase 7). |
+| Real-time contract | `src/realtime/events.ts` | Typed `ServerToClientEvents` from API.md §8 (`notification`, `role_request:created`, `role_request:updated`); the connection is phase 7. |
 | Types / labels | `src/types/api.ts`, `src/i18n/labels.ts` | All API.md §2–§7 shapes (User, RoleRequest, Paginated, inputs, Comment, AuthorProfile, TopAuthor, TrailTransitsPage, Notification as a union by `type`, NotificationsPage, AdminStats, ReportStatus…); labels for role, gender, notification type, storm kind, request status. |
 | UI | `components/feedback/*`, `ui/Dialog.tsx`, `ui/Pagination.tsx`, `ui/Field.tsx` (`TextAreaField`), `pages/NotFoundPage.tsx` | Documented in DESIGN.md §10. |
 | Home | `pages/HomePage.tsx` → `prototype/PrototypeHome.tsx` | The old `App.tsx` composition moved unchanged into `src/prototype/` (deleted in phase 3). `App.tsx` removed. |
@@ -453,16 +457,210 @@ trail's data is removed only after leaving its page.
 - No publication or update date in Moje staze: `TrailListItem` has none.
 - Becoming an author is not possible in the app until `/role-requests` and `/admin/*` stop answering 501.
 
-## Backend status relevant to the UI (checked in `backend/app/api/*.py`)
+## Phase 6: user functionality and profiles (2026-12-15)
 
-Working: auth (register/login/logout/me), `/users/me` + password, trails list/detail/CRUD,
-rating, favorites, comments, `/authors/{id}`, transits + record, follow, weather.
-**501 stubs**: `POST /uploads/images`, role requests, `GET /trails/popular`, `GET /authors/top`,
-all `/notifications`, all `/admin/*`. No refresh token (JWT 60 min). AGENTS.md "Status" is stale.
-Socket.IO connect works (rooms `user:<id>`, `admins`); `new_transit` notifications are emitted;
-`workers/storm_worker.py` is still a stub, so no `storm_warning` yet. Role is read from the DB,
-not the JWT: after `role_decision` refetch `/auth/me`, no re-login. Blocker strategy:
-IMPLEMENTATION_PLAN.md §1.
+### Routes
+
+| Route | Page | Access |
+|---|---|---|
+| `/profil` | `ProfilePage` | signed in |
+| `/dnevnik` | `JournalPage` ("Moji prelasci") | signed in |
+| `/omiljene`, `/pracene` | `FavoritesPage`, `FollowedPage` | signed in |
+| `/postani-autor` | `BecomeAuthorPage` | signed in (hikers may send a request) |
+| `/autori/:id` | `AuthorPage` | public |
+
+`/staze/:id` gained "Zabeleži prelazak", own-crossing edit/delete, the rating control, the comment form and
+comment delete. `AccountMenu`, the full-screen menu and the footer take their links from the session;
+`/admin` was not linked from the menus until phase 8.
+
+### Endpoints
+
+`GET|PUT /users/me`, `GET /users/me/{favorites,followed,transits}`, `PUT|DELETE /trails/{id}/{favorite,follow,rating}`,
+`POST /trails/{id}/{comments,transits}`, `DELETE /comments/{id}`, `PUT|DELETE /transits/{id}`, `GET /authors/{id}`,
+`GET /role-requests/me`, `POST /role-requests`, `POST /uploads/images`.
+
+### Cache and invalidation
+
+- Own lists are loaded whole (`loadAll`, 100 a page), so totals and the heart on cards are complete.
+- Favourite / follow: optimistic on the trail and the list, undone per trail on failure; then the trail and the
+  list are read again. Favourites also refresh registers, popular, followed and authors.
+- Rating: the answer is written into the trail; registers, popular, authors and own lists are refreshed.
+- Comment: the trail's comments. Crossing: the trail's crossings and record, the journal, authors.
+- Profile: the answer becomes `['me']`; everything that shows the name or photo is refreshed.
+- Role request: 409/403 read the requests and the user again. An approved request with an old role refetches `['me']`.
+- `sessionGuard` stops a late answer from writing into the next user's cache; logout clears the cache.
+- Unsent crossings and comments are kept in `sessionStorage` per user. The profile form is not (personal data).
+
+### Verification (2026-12-15)
+
+- `tsc -b`, lint, build pass; Vitest 225 tests in 12 files (41 new in `pages/member.test.tsx`, fixtures in `test/member.ts`).
+- Real Engine, code of `ef8bb7a`, Playwright: favourite, follow, crossing add/edit/delete, rating by keyboard and its
+  removal, comment add/delete, profile save and 409, author request and its pending state after a reload, author profile and 404,
+  author's menu. Uploads: only the 503 path, because `CLOUDINARY_URL` is not set on this machine.
+- Intercepted responses only (Playwright / MSW): rejected and approved requests (`/admin/*` is 501), 501 state,
+  a filled highest summit, successful upload.
+- 1440, 1280, 768, 390 and 320: no horizontal overflow, console errors, heading jumps, unlabeled fields, buttons
+  under 44 px or focus hidden behind bars. Refined after the first screenshots: journal totals, profile side column, order of
+  "Postani autor" on phones, "Trajanje" label, footer links. Shots: `.prototype-shots/faza6/` (gitignored).
+
+### Limitations
+
+- No mock mode in the app: MSW runs only in tests, so it cannot reach production.
+- Comments cannot be edited (no route). Changing the password exists on the Engine but has no screen (not requested).
+- The hiker sees a decision on the request live only once the Engine sends `role_decision` (phase 7 handles it).
+- An Engine started before `ef8bb7a` was pulled still answers 501 for uploads and role requests: restart it.
+
+## Phase 7: Socket.IO and notifications (2026-12-15)
+
+### Architecture
+
+| File | Job |
+|---|---|
+| `realtime/connection.ts` | One connection for one token, without React: opens, retries, closes. `socket.io-client` is loaded only for signed-in users. |
+| `realtime/RealtimeProvider.tsx` | Inside `AuthProvider` (`AppRoot`). Connects after `/auth/me` has confirmed the token; a new token or user closes the old connection first. Drops events that arrive for a token that is no longer current. |
+| `realtime/payloads.ts` | Checks every payload (socket and REST); an unexpected one is dropped. |
+| `realtime/useRealtime.ts` | `useSocketEvent(event, handler)` for features, also for phase 8; `useRealtime()` for the state. Extra client event `recovered`: the connection is back. |
+| `features/notifications/` | `NotificationSync` (events → cache and toasts), `cache.ts`, queries, read mutations, bell, rows, texts. |
+| `pages/NotificationsPage.tsx` | `/obavestenja` (`RequireAuth`), filter in the URL: `?prikaz=neprocitana`. |
+
+### Events
+
+| Event | Sent by the Engine today | What the client does |
+|---|---|---|
+| `notification` / `new_transit` | **yes** | list, bell, toast; invalidates the transits of that trail |
+| `notification` / `storm_warning` | no (worker is a stub) | list, bell, prominent toast (20 s); invalidates the weather of that trail |
+| `notification` / `role_decision` | no (`/admin/*` 501) | list, toast; invalidates `['me']` and the user's requests |
+| `role_request:created` | yes, to admins | only for admins: list, toast; invalidates `['admin','role-requests']` and the statistics |
+| `role_request:updated` | no | only for admins: a decided request leaves the live list; same invalidation |
+
+### Connection, duplicates, reconnection
+
+- Network loss: the client library retries (1 s up to 15 s, randomized). Closed or refused by the Engine: the library
+  does not retry, `connection.ts` does, with the same delays. `unauthorized`: no retry, the session ends as on a REST 401.
+- The Engine's `id` is the identity: a notification is one row and one toast however often it arrives.
+- Socket.IO does not repeat missed events. After a reconnection the lists of notifications, transits, `['me']` and role
+  requests are invalidated, without toasts. While `GET /notifications` is 501, notifications missed during an
+  interruption **stay invisible** (they are in the database).
+- An interruption is mentioned only after 10 s, only in the panel and on the page.
+
+### While `/notifications*` is 501
+
+The bell and the page show what arrived since the page was opened (memory only, gone after a reload) and say that the
+history is not available. The number counts items not looked at yet and is called "novo", not "nepročitano"; there are no
+"Označi kao pročitano" actions. Once the routes work, the history, unread count and read actions appear without changes.
+
+The payload of `new_transit` has no trail name and no crossing date: the name comes from the trail (cache or
+`GET /trails/{id}`), the date is not shown.
+
+### Simulation (development only)
+
+`npm run dev:simulation` (stop `npm run dev` first: same port, and Vite allows one server per project). A labelled panel sends
+every documented event, duplicates, a broken payload, an interruption and a return, and switches `/notifications` between
+working and 501. REST and login still use the real Engine; only live events and `/notifications*` are played
+(`src/dev/simulation.ts`). Administrator events need an administrator's session. Not in production builds (checked).
+
+### Verification (2026-12-15)
+
+- `tsc -b`, lint, build: pass. Vitest: 270 tests in 15 files (45 new: connection, payloads, the whole flow).
+- **Real Engine**, two accounts in two browsers: the author records a crossing in the interface → the hiker gets the toast,
+  the bell and the row without a refresh; the author gets nothing; an open trail page reloads its transits once; logout
+  closes the connection; the Engine stopped for 16 s → quiet note, one new connection, the next event arrives once.
+- **Only simulated or mocked**: storm warnings, role decisions, history, read state. Admin requests: verified for real in phase 8.
+- 1440, 1280, 768, 390 and 320 px: no horizontal overflow, also with a long trail name.
+
+## Phase 8: administration and reports (2026-12-15)
+
+### Routes (all under `RequireRole admin`, inside `app/layouts/AdminLayout.tsx`)
+
+| Route | Page | API (API.md §5) |
+|---|---|---|
+| `/admin` | `OverviewPage`: four totals, requests that wait, best rated authors | `GET /admin/stats`, `/admin/role-requests`, `/authors/top` |
+| `/admin/korisnici` | `UsersPage`: `?q=`, `?uloga=`, `?strana=`, all applied by the Engine | `GET /admin/users`, `DELETE /admin/users/{id}` |
+| `/admin/zahtevi` | `RoleRequestsPage`: `?stanje=approved\|rejected`, `?strana=` | `GET /admin/role-requests`, `POST …/approve`, `POST …/reject` |
+| `/admin/izvestaji` | `ReportsPage` | `POST /admin/reports`, `GET …/{id}`, `GET …/{id}/download` |
+
+One list of links: tab bar on phones, a row from 768 px, a side menu from 1024. "Administracija" is in the account menu, for
+administrators only. On these pages the footer and the header's "Objavi stazu" are left out.
+
+### How it works (`features/admin/`)
+
+- `api.ts` (routes, or their stand-in in the simulation), `queries.ts`, `mutations.ts`, `cache.ts`, dialogs, tags.
+- **Deleting a user**: dialog names the account and what goes with it (MODEL.md CASCADE). The own account has no button (API.md: 403);
+  other administrators do, the contract has no rule about them. Addresses and birth dates are not shown.
+- **Decisions**: approve after a confirmation, reject with a required reason (trimmed). The request leaves the pending list on the
+  Engine's answer; requests, users and totals are read again. 404/409 → "već odlučeno" and a fresh list. No role is ever written on the client.
+- **Live**: the phase 7 socket. `role_request:created` refreshes list, count and toast; `role_request:updated` also closes a dialog
+  about the same request. While the list is 501, requests that arrived live are shown without actions.
+- **Report**: asked every 1.5 s while `pending` and the page is open, every 10 s after two minutes; stops on done, failed or an error.
+  The download goes through the API client (Bearer header, nothing in the address), is checked for `%PDF-`, and the object URL is
+  revoked. The id is kept in the query cache: it survives navigation, not a reload or logout. "Zatražen" is the browser's time.
+- **403** from an administrator's route reads `/auth/me` again, and the guard closes the pages if the role is gone.
+
+### Simulation
+
+`npm run dev:simulation` now also plays `/admin/*` (`src/dev/simulatedAdmin.ts`, in memory). The panel adds "Novi zahtev", "Drugi admin
+odobrava", and choices for reading (works, empty, 403, 500, 501, network), changes (also 404, 409) and the end of a report
+(done, failed, not a PDF, always pending). The PDF says "DEMONSTRACIJA". A real administrator's login is still needed. Not in builds (checked).
+
+### Verification (2026-12-15)
+
+- `tsc -b`, lint, build: pass. Vitest: 307 tests in 16 files (37 new in `features/admin/admin.test.tsx`).
+- **Real Engine**, seeded dev administrator (docs/PLAN.md) and the dev hiker: login; all four pages with their 501 states; the hiker sent a
+  request in the interface (201) → the administrator got it once, without a refresh (list, count, toast, one socket); logout, then the
+  revoked token leads to login. Guest, hiker and author are kept out of all four pages without a single `/admin` call; the Engine
+  answers 403 (401 without a token) even when the role is faked in the browser. The test request was deleted.
+- **Only simulated or mocked**, because the routes are 501: totals, user list and deletion, approval, rejection, lists by state, decisions of
+  another administrator, the whole report including the download.
+- 1440, 1280, 768, 390 and 320 px: no horizontal overflow, also with very long names, emails and reasons.
+
+### Open
+
+- The contract does not say whether an administrator may delete another one, what `search` matches, or which `status` values the list of requests
+  accepts besides `pending` (the client sends `approved` and `rejected`). Confirm with the backend.
+
+## Phase 9A: visual and UX audit (2026-12-15)
+
+Method: every page in a real browser as visitor, hiker, author and administrator, screenshots before and after each group at 1920, 1440,
+1280, 1024, 768, 390 and 320 px. `/admin/*` and notifications only in the labelled simulation (the Engine answers 501).
+
+| Group | Found and changed |
+|---|---|
+| A public | heading jump on `/staze` (h2 "Pronađene staze", sr-only); doubled hairline above the filters; texts that explained the layout rewritten; on phones the main trail action has its own row; `AltitudeRuler` says it is not a profile; "Sačuvaj ocenu" is secondary |
+| B auth, personal | footer at the bottom of short pages; 403 in plain words, and a hiker is offered "Postani autor" instead of a dead end; no "404"/"403" labels; registration says all fields are required; `/pracene` shows the list first on phones; row actions after the figures |
+| C author | **bug**: pressing a button in a form blurred the field, its error moved the button and the first click was lost (`Button`, `keepFieldFocus`); **bug**: the section list stayed on an old section after a jump to the top (`useCurrentSection`); same meta rows in "Moje staze" |
+| D notifications, weather | one severe weather note per kind with all its days; opening the bell or `/obavestenja` dismisses toasts, which covered the same news |
+| E administration | role tag only for authors and administrators; state tag removed from lists filtered by state; emails break at "@", wider name column; grammar of the "još nije dostupna" notes |
+| F shared | "Moji prelasci" in the header leads members to the journal; member footer with the same terms as the account menu; no link twice in the phone menu |
+
+Checks: `tsc -b`, lint, build pass; Vitest 310 tests in 16 files (3 new); no simulation text in `dist`. Production build against the real
+Engine: 22 page visits by role, no page or console errors, only the known 501s; favourite on/off, edit and delete of a crossing, filter;
+guest, hiker and author kept out of `/admin`. Own in-page checks (no axe-core, not added): one h1, heading order, names, alt text, contrast,
+target size, overflow: nothing open. Keyboard: 10 page walks, every stop visible and uncovered; dialogs, bell, account and phone menu keep
+and return focus; reduced motion stops all transitions; 200 % zoom. This is not a full WCAG 2.2 AA audit: no screen reader was used.
+
+Open (visual): the same forest photo on login, registration and the home page (only two local photographs); date inputs follow the browser's
+language; "Popularne" leads to the best rated trails until `/trails/popular` works; a toast can cover the end of a list for a few seconds.
+
+## Phase 9B: technical audit and integration (2026-12-15)
+
+Results live in their own files: [SPEC_COMPLIANCE.md](SPEC_COMPLIANCE.md) (matrix), [INTEGRATION_STATUS.md](INTEGRATION_STATUS.md) (endpoints, events,
+blockers, tasks, retest), [DEMO_CHECKLIST.md](DEMO_CHECKLIST.md), [README.md](README.md) (rewritten).
+
+Method: production build in Playwright against a separate Engine (code of `origin/feature/luka-admin-role-decisions`, not merged), its own
+database and Redis index, fake forecast and image hosts. All of it was removed afterwards; the development data was not touched.
+
+| Severity | Found | Fix |
+|---|---|---|
+| High | when the browser reports no network, TanStack Query paused everything: a favourite looked saved though nothing was sent, pages stayed on the skeleton. A local Engine without WiFi would be hit too | `networkMode: 'always'`, `refetchOnReconnect` (`app/queryClient.ts`) |
+| Medium | a late answer of `useSaveTrail` could enter the next user's cache | `sessionGuard` |
+| Medium | a 2xx answer that is not JSON, or a connection lost in the middle of it, was not an `ApiError` | `api/client.ts` |
+| Medium | a failed background refresh replaced loaded data with an error | `QueryState`, `useTrailSearch` |
+| Medium | no Docker image of the client | `Dockerfile`, `nginx.conf`, `.dockerignore` |
+| Low | guests downloaded Sonner and the form libraries | Sonner only for signed-in users; `lib/lazyForm.ts` for the crossing and comment forms |
+
+Nothing critical was found. Main JavaScript: 525.86 kB (163.05 gzip) before, 492.99 kB (153.75 gzip) after; the size warning is gone.
+`npm audit`: 0. Own in-page checks on 24 pages at 1920, 1440, 1280, 768, 390 and 320 px: nothing open. No axe-core and no screen reader, so this is
+not a claim of WCAG compliance.
 
 ## Verification (2026-12-15)
 
@@ -480,18 +678,11 @@ antialiasing noise (≤ 409 scattered pixels, max channel difference 10/255).
 
 ## Known issues / open
 
-- `.env.example` missing (see Environment); without `.env` every API call shows the config error.
-- Trail page is read-only for ratings, comments and crossings (see phase 4).
-- A fresh database has no trails: run `npm run demo:seed`.
-- `/autori/:id` and `/admin` are placeholders (phases 6 and 8); no profile, journal or role-request pages yet.
-- Local dev author `autor@example.com` (added 2026-12-15 on request): registered through the API, role set in the
-  local database because `/role-requests` is 501. Password in the gitignored `scripts/demo-data/accounts.local`.
-  A fresh database does not have this account.
-- Toasts have no real consumer yet.
-- After the role changes (admin decision) the client refetches `/auth/me` only on the next
-  session check; the realtime refetch comes with phase 7.
-- Date input format follows browser locale (Playwright showed en-US).
-- Photos are CC BY-SA 4.0 (credits in footer via `photoCredits`).
+- `.env.example` is missing: the agent may not write `.env*` files. Its contents are in README.md; create it by hand.
+- A fresh database has no trails: run `npm run demo:seed`. Local accounts: `scripts/demo-data/accounts.local` (ignored by Git).
+- Date input format follows the browser's locale.
+- Photos are CC BY-SA 4.0 (credits in the footer via `photoCredits`).
+- Not tried: a second physical computer, HTTPS, a real Cloudinary account, a screen reader.
 
 ## Git
 
@@ -503,22 +694,7 @@ permission.
 
 ## Remaining tasks
 
-1. Open the PR for phases 3, 4 and 5: `feature/nemanja-frontend` → `main`.
-2. Phases 1–9 from [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) §13, in order
-   6 → 7 → 8 → 9 (1–5 done, except the forms named in phase 4).
-3. Known issues above; "Decisions to confirm" in phase 3.
-
-## Backend integration blockers (unchanged by phase 1)
-
-501 stubs: `POST /uploads/images`, `/role-requests*`, `GET /trails/popular`, `GET /authors/top`,
-`/notifications*`, all `/admin/*`; `workers/storm_worker.py` is a stub (no `storm_warning`).
-The client handles them with `isNotImplemented` → `NotAvailable` panel. Contract gaps (reported,
-not worked around): no list parameters for length, ascent, duration or tags; no unread-count route without the list, no single-transit route, report id
-type unspecified (typed `string | number`).
-
-## Next step
-
-**Phase 6: user functionality**: hiking journal (crossings: add, edit, delete), favourites, following, ratings,
-comments and profiles (own and author). `TrailTransits` and `TrailComments` already take an `action` slot for
-their forms; `ImagePicker`, `useUnsavedGuard` and `ConfirmDialog` are ready to reuse. Role requests depend on
-501 routes.
+1. Open the PR for phases 6 to 9: `feature/nemanja-frontend` → `main`.
+2. Retest after each backend merge: INTEGRATION_STATUS.md, "How to retest". Then update the status in SPEC_COMPLIANCE.md.
+3. Give Luka the `client` service for Compose (build argument and port are in INTEGRATION_STATUS.md).
+4. Decisions to confirm: phase 3, phase 4, and "Differences and gaps in the contract" in INTEGRATION_STATUS.md.

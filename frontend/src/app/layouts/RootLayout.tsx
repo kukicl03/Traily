@@ -4,6 +4,7 @@ import type { Location } from 'react-router'
 import { SiteHeader } from '../../components/layout/SiteHeader'
 import { SiteFooter } from '../../components/layout/SiteFooter'
 import { MobileTabBar } from '../../components/layout/MobileTabBar'
+import { inAdmin } from '../../components/layout/navigation'
 import type { Visitor } from '../../components/layout/navigation'
 import { can } from '../../auth/permissions'
 import { useAuth } from '../../auth/useAuth'
@@ -27,10 +28,13 @@ export function RootLayout() {
 
   const visitor: Visitor =
     status === 'authenticated' && user
-      ? { kind: 'member', user, canPublish: can.createTrail(user), isAdmin: can.accessAdmin(user) }
+      ? { kind: 'member', user, canPublish: can.createTrail(user) }
       : status === 'restoring'
         ? { kind: 'pending' }
         : { kind: 'guest' }
+
+  // AdminLayout brings its own phone tab bar and needs no marketing footer.
+  const administration = can.accessAdmin(user) && inAdmin(pathname)
 
   const handleLogout = useCallback(() => {
     setMenuOpen(false)
@@ -38,7 +42,8 @@ export function RootLayout() {
   }, [logout, setMenuOpen])
 
   return (
-    <>
+    // The footer stays at the bottom of the window when a page is shorter than it.
+    <div className="flex min-h-dvh flex-col">
       <a
         href="#glavni"
         className="fixed top-2 left-2 z-50 -translate-y-24 rounded-pill bg-forest px-5 py-3 font-semibold text-paper focus:translate-y-0"
@@ -52,12 +57,16 @@ export function RootLayout() {
         onLogout={handleLogout}
         loggingOut={loggingOut}
       />
-      <main id="glavni" tabIndex={-1} className="pb-14 focus:outline-none md:pb-0">
+      <main id="glavni" tabIndex={-1} className="grow pb-14 focus:outline-none md:pb-0">
         <Outlet />
       </main>
-      <SiteFooter credits={photoCredits} />
-      <MobileTabBar visitor={visitor} accountOpen={menuOpen} onAccountClick={() => setMenuOpen(!menuOpen)} />
+      {!administration && (
+        <>
+          <SiteFooter credits={photoCredits} visitor={visitor} />
+          <MobileTabBar visitor={visitor} accountOpen={menuOpen} onAccountClick={() => setMenuOpen(!menuOpen)} />
+        </>
+      )}
       <ScrollRestoration getKey={scrollKey} />
-    </>
+    </div>
   )
 }

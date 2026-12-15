@@ -34,4 +34,6 @@ export const env = {
   apiOrigin: api.url ? new URL(api.url).origin : null,
   /** Shows TanStack Query devtools in development only. */
   queryDevtools: import.meta.env.DEV && import.meta.env.VITE_ENABLE_QUERY_DEVTOOLS === 'true',
+  /** `npm run dev:simulation`: live events, notifications and administration come from src/dev. Never in a build (DEV is false). */
+  simulateRealtime: import.meta.env.DEV && import.meta.env.MODE === 'simulation',
 } as const

@@ -2,7 +2,7 @@
 // behind inert, closes on Esc and returns focus to the opener. We add the title/description
 // wiring, backdrop click to close, a page scroll lock and the Outdoor Editorial look
 // (Paper ground, hairline, rounded-ui, the one allowed `shadow-float`).
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { FormAlert } from '../feedback/SuccessStatus'
@@ -31,13 +31,16 @@ const placements = {
 export function Dialog({ open, onClose, title, description, children, actions, dismissOnBackdrop = true, placement = 'center' }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const id = useId()
+  // A second Esc in a row closes a <dialog> in Chrome whatever we answer; if the parent keeps it
+  // open (to ask about unsaved input), it has to be shown again.
+  const [forced, setForced] = useState(0)
 
   useEffect(() => {
     const dialog = ref.current
     if (!dialog) return
     if (open && !dialog.open) dialog.showModal()
     if (!open && dialog.open) dialog.close()
-  }, [open])
+  }, [open, forced])
 
   useEffect(() => {
     if (!open) return
@@ -53,7 +56,11 @@ export function Dialog({ open, onClose, title, description, children, actions, d
       ref={ref}
       aria-labelledby={`${id}-title`}
       aria-describedby={description ? `${id}-desc` : undefined}
-      onClose={() => open && onClose()}
+      onClose={() => {
+        if (!open) return
+        onClose()
+        setForced((n) => n + 1)
+      }}
       onCancel={(e) => {
         // Keep React state the source of truth: Esc asks the parent to close.
         e.preventDefault()
@@ -116,6 +123,17 @@ export function ConfirmDialog({
   pending = false,
   error,
 }: ConfirmDialogProps) {
+  // `pending` arrives a render later, so the second click of a double click would confirm again.
+  const confirmed = useRef(false)
+  useEffect(() => {
+    if (!pending) confirmed.current = false
+  }, [pending, error, open])
+  const confirm = () => {
+    if (!open || confirmed.current) return
+    confirmed.current = true
+    onConfirm()
+  }
+
   return (
     <Dialog
       open={open}
@@ -128,7 +146,7 @@ export function ConfirmDialog({
           <Button variant="secondary" onClick={onClose} disabled={pending} autoFocus>
             {cancelLabel}
           </Button>
-          <Button variant="primary" onClick={onConfirm} disabled={pending} aria-busy={pending || undefined}>
+          <Button variant="primary" onClick={confirm} disabled={pending} aria-busy={pending || undefined}>
             {confirmLabel}
           </Button>
         </>

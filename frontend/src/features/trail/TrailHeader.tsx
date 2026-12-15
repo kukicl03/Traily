@@ -18,7 +18,7 @@ const LONG_NAME = 60
 const quietLink = 'underline decoration-paper/40 underline-offset-4 transition-colors hover:decoration-paper'
 
 /** Everything needed to decide about the trail: what it is, how hard, and by whom. */
-export function TrailHeader({ trail }: { trail: TrailDetail }) {
+export function TrailHeader({ trail, onRecord }: { trail: TrailDetail; onRecord: () => void }) {
   const { author } = trail
   const size = trail.name.length > LONG_NAME ? 'text-[30px] md:text-h2-sm' : 'text-h2-sm md:text-[64px]'
 
@@ -77,7 +77,7 @@ export function TrailHeader({ trail }: { trail: TrailDetail }) {
       </div>
 
       <div className="mt-7">
-        <TrailActions trail={trail} />
+        <TrailActions trail={trail} onRecord={onRecord} />
       </div>
 
       <div className="mt-8">

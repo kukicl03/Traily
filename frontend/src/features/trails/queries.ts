@@ -150,12 +150,14 @@ export function useTrailSearch(filters: TrailFilters, page: number, perPage = PE
   }, [ranged, paged.data, complete.data, filters, page, perPage])
 
   const active = ranged ? complete : paged
+  // A failed refresh in the background leaves the loaded list on the screen.
+  const failed = active.isError && active.data === undefined
   return {
-    result: active.isError ? undefined : result,
+    result: failed ? undefined : result,
     tooMany: ranged && complete.data?.items === null ? complete.data.total : undefined,
     isPending: active.isPending,
     isUpdating: active.isPlaceholderData,
-    error: active.error,
+    error: failed ? active.error : null,
     refetch: () => void active.refetch(),
   }
 }

@@ -1,6 +1,10 @@
-import { afterAll, afterEach, beforeAll } from 'vitest'
+import { afterAll, afterEach, beforeAll, vi } from 'vitest'
 import { cleanup, configure } from '@testing-library/react'
 import { server } from './server'
+import { sockets } from './sockets'
+
+// No test opens a real connection; see sockets.ts.
+vi.mock('socket.io-client', async () => ({ io: (await import('./sockets')).fakeIo }))
 
 // jsdom does not implement scrolling; ScrollRestoration calls it on every navigation.
 window.scrollTo = () => {}
@@ -21,5 +25,6 @@ beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
 afterEach(() => {
   server.resetHandlers()
   cleanup()
+  sockets.length = 0
 })
 afterAll(() => server.close())

@@ -14,9 +14,18 @@ interface ImagePickerProps {
   /** What happens without a photograph, e.g. "Stazu možete objaviti i bez nje." */
   withoutPhoto: string
   error?: string
+  /** What the saved photograph shows, for screen readers. */
+  alt?: string
+  /** A profile photograph is shown round, as everywhere else. */
+  shape?: 'photo' | 'avatar'
 }
 
-export function ImagePicker({ label, value, onChange, onBusyChange, withoutPhoto, error }: ImagePickerProps) {
+const shapes = {
+  photo: 'aspect-[3/2] w-full max-w-[420px] rounded-tag',
+  avatar: 'size-32 rounded-full',
+}
+
+export function ImagePicker({ label, value, onChange, onBusyChange, withoutPhoto, error, alt = 'Fotografija staze', shape = 'photo' }: ImagePickerProps) {
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
   const [broken, setBroken] = useState<string | null>(null)
@@ -37,11 +46,11 @@ export function ImagePicker({ label, value, onChange, onBusyChange, withoutPhoto
       {src && src !== broken && (
         <img
           src={src}
-          alt={uploading ? 'Izabrana fotografija' : 'Fotografija staze'}
+          alt={uploading ? 'Izabrana fotografija' : alt}
           onError={() => setBroken(src)}
           width={960}
           height={640}
-          className="mt-2 aspect-[3/2] w-full max-w-[420px] rounded-tag bg-stone object-cover"
+          className={`mt-2 bg-stone object-cover ${shapes[shape]}`}
         />
       )}
       {src && src === broken && (

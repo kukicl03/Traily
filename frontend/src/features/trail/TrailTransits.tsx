@@ -1,29 +1,31 @@
-// Recorded crossings and the fastest one (SPEC §3.4). Read only: the form and the edit and delete
-// actions plug in through `action` and `can.manageOwn` when crossings can be logged.
+// Recorded crossings and the fastest one (SPEC §3.4). Everyone reads; the form opens from here and
+// from the page header, and the user's own rows can be edited and deleted (`can.manageOwn`).
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Cloud, CloudFog, CloudRain, CloudSnow, Sun, Trophy } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+import { Footprints, Trophy } from 'lucide-react'
+import { useState } from 'react'
 import type { ReactNode } from 'react'
+import { Link, useLocation } from 'react-router'
+import { paths } from '../../app/paths'
+import { can } from '../../auth/permissions'
+import { loginUrl } from '../../auth/redirect'
+import { useAuth } from '../../auth/useAuth'
 import { transitWeatherLabel } from '../../i18n/labels'
 import { formatDate, formatDuration, formatInt, formatKm, plural } from '../../lib/format'
-import type { Transit, TransitWeather } from '../../types/api'
+import type { TrailDetail, Transit } from '../../types/api'
 import { EmptyState } from '../../components/feedback/EmptyState'
 import { QueryState } from '../../components/feedback/QueryState'
 import { LoadingRegion, Skeleton } from '../../components/feedback/Skeleton'
+import { transitWeatherIcon } from '../../components/weather/transitWeather'
+import { SuccessStatus } from '../../components/feedback/SuccessStatus'
 import { Avatar } from '../../components/ui/Avatar'
+import { Button, ButtonLinkTo } from '../../components/ui/Button'
 import { Pagination } from '../../components/ui/Pagination'
 import { SectionHeading } from '../../components/ui/SectionHeading'
 import { trailTransitsQuery } from '../trails/queries'
+import { TransitDialog } from '../transits/TransitDialog'
+import { useTransitActions } from '../transits/useTransitActions'
 import { UserPhoto } from './UserPhoto'
 import { usePagedList } from './usePagedList'
-
-const weatherIcon: Record<TransitWeather, LucideIcon> = {
-  sunny: Sun,
-  cloudy: Cloud,
-  rain: CloudRain,
-  snow: CloudSnow,
-  fog: CloudFog,
-}
 
 const columns = 'grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-16'
 
@@ -45,8 +47,8 @@ function FastestTransit({ record }: { record: Transit }) {
   )
 }
 
-function TransitRow({ transit, fastest }: { transit: Transit; fastest: boolean }) {
-  const Icon = weatherIcon[transit.weather]
+function TransitRow({ transit, fastest, own }: { transit: Transit; fastest: boolean; own?: ReactNode }) {
+  const Icon = transitWeatherIcon[transit.weather]
   return (
     <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 py-4 md:grid-cols-[minmax(0,1fr)_124px_72px_104px_80px]">
       <div className="flex min-w-0 items-center gap-3">
@@ -78,22 +80,62 @@ function TransitRow({ transit, fastest }: { transit: Transit; fastest: boolean }
           className="ml-auto h-14 w-20 shrink-0 md:ml-0"
         />
       </div>
+      {own && <div className="col-span-full pl-[52px]">{own}</div>}
     </li>
   )
 }
 
-export function TrailTransits({ trailId, action }: { trailId: number; action?: ReactNode }) {
+interface TrailTransitsProps {
+  trail: TrailDetail
+  /** The form, opened from the page header or from this section. */
+  recording: boolean
+  onRecordingChange: (open: boolean) => void
+}
+
+export function TrailTransits({ trail, recording, onRecordingChange }: TrailTransitsProps) {
+  const { status, user } = useAuth()
+  const { pathname } = useLocation()
   const { page, changePage, top } = usePagedList()
-  const query = useQuery({ ...trailTransitsQuery(trailId, page), placeholderData: keepPreviousData })
+  const [notice, setNotice] = useState<string | null>(null)
+  const query = useQuery({ ...trailTransitsQuery(trail.id, page), placeholderData: keepPreviousData })
+
+  const finish = (text: string, toPage: number) => {
+    setNotice(text)
+    // After the dialog has closed: behind it the page is inert and takes no focus.
+    window.setTimeout(() => changePage(toPage))
+  }
+  const own = useTransitActions({
+    onSaved: () => finish('Izmene prelaska su sačuvane.', page),
+    // The last row of the last page: show the page before it.
+    onDeleted: () => finish('Prelazak je obrisan.', query.data?.items.length === 1 && page > 1 ? page - 1 : page),
+  })
 
   return (
     <section id="prelasci" aria-labelledby="prelasci-naslov" className="bg-stone py-14 md:py-20">
       <div className="wrap">
         <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
           <SectionHeading id="prelasci-naslov">Prelasci</SectionHeading>
-          {action}
+          {status === 'authenticated' ? (
+            <Button variant="primary" icon={<Footprints aria-hidden className="size-4" />} onClick={() => onRecordingChange(true)}>
+              Zabeleži prelazak
+            </Button>
+          ) : (
+            status !== 'restoring' && (
+              <ButtonLinkTo to={loginUrl(pathname)}>Prijavite se da zabeležite prelazak</ButtonLinkTo>
+            )
+          )}
         </div>
-        <div className="mt-8 md:mt-10">
+        <div ref={top} tabIndex={-1} role="group" aria-label="Zabeleženi prelasci" className="mt-8 scroll-mt-28 focus:outline-none md:mt-10">
+          <SuccessStatus className="mb-6 w-fit">
+            {notice && (
+              <span>
+                {notice}{' '}
+                <Link to={paths.journal} className="underline underline-offset-4">
+                  Otvori dnevnik
+                </Link>
+              </span>
+            )}
+          </SuccessStatus>
           <QueryState
             query={query}
             feature="Dnevnik prelazaka"
@@ -115,20 +157,18 @@ export function TrailTransits({ trailId, action }: { trailId: number; action?: R
             {(data) => (
               <div className={data.record ? columns : ''}>
                 {data.record && <FastestTransit record={data.record} />}
-                <div
-                  ref={top}
-                  tabIndex={-1}
-                  role="group"
-                  aria-label="Zabeleženi prelasci"
-                  aria-busy={query.isPlaceholderData}
-                  className="focus:outline-none"
-                >
+                <div aria-busy={query.isPlaceholderData}>
                   <p className="tnum border-b border-forest/20 pb-3 text-small text-ink-muted">
                     {formatInt(data.total)} {plural(data.total, 'prelazak', 'prelaska', 'prelazaka')}, najnoviji prvi
                   </p>
                   <ul className={`divide-y divide-forest/15 transition-opacity ${query.isPlaceholderData ? 'opacity-60' : ''}`}>
                     {data.items.map((t) => (
-                      <TransitRow key={t.id} transit={t} fastest={t.id === data.record?.id} />
+                      <TransitRow
+                        key={t.id}
+                        transit={t}
+                        fastest={t.id === data.record?.id}
+                        own={can.manageOwn(user, t) && own.buttons(t)}
+                      />
                     ))}
                   </ul>
                   <Pagination
@@ -144,6 +184,17 @@ export function TrailTransits({ trailId, action }: { trailId: number; action?: R
           </QueryState>
         </div>
       </div>
+      {status === 'authenticated' && (
+        <>
+          <TransitDialog
+            trail={trail}
+            open={recording}
+            onClose={() => onRecordingChange(false)}
+            onSaved={() => finish('Prelazak je sačuvan.', 1)}
+          />
+          {own.dialogs}
+        </>
+      )}
     </section>
   )
 }

@@ -1,13 +1,14 @@
 import { useEffect, useRef } from 'react'
 import { Link, useLocation } from 'react-router'
-import { LogOut, Menu, Mountain, Search, ShieldCheck, X } from 'lucide-react'
+import { LogOut, Menu, Search, X } from 'lucide-react'
 import { paths } from '../../app/paths'
 import { roleLabel } from '../../i18n/labels'
 import { Logo } from '../ui/Logo'
 import { Avatar } from '../ui/Avatar'
 import { Button, ButtonLinkTo } from '../ui/Button'
+import { NotificationBell } from '../../features/notifications/NotificationBell'
 import { AccountMenu } from './AccountMenu'
-import { inTrails, mainNav, searchHref } from './navigation'
+import { accountLinks, inAdmin, isCurrent, mainNav, searchHref } from './navigation'
 import type { Visitor } from './navigation'
 
 interface SiteHeaderProps {
@@ -73,6 +74,7 @@ export function SiteHeader({ visitor, menuOpen, onMenuOpenChange, onLogout, logg
   const iconLink = 'grid size-11 place-items-center rounded-pill text-ink transition-colors hover:bg-stone'
   const close = () => onMenuOpenChange(false)
   const member = visitor.kind === 'member' ? visitor : null
+  const links = mainNav(visitor)
 
   return (
     <header
@@ -87,11 +89,11 @@ export function SiteHeader({ visitor, menuOpen, onMenuOpenChange, onLogout, logg
 
         <nav aria-label="Glavna navigacija" className="hidden lg:block">
           <ul className="flex items-center gap-7">
-            {mainNav.map((item) => (
+            {links.map((item) => (
               <li key={item.href}>
                 <Link
                   to={item.href}
-                  aria-current={item.href === paths.trails && inTrails(pathname) ? 'page' : undefined}
+                  aria-current={isCurrent(item.href, pathname) ? 'page' : undefined}
                   className="flex min-h-11 items-center text-small font-medium text-ink-muted underline decoration-transparent decoration-2 underline-offset-[10px] transition-colors hover:text-ink aria-[current=page]:font-bold aria-[current=page]:text-forest aria-[current=page]:decoration-forest"
                 >
                   {item.label}
@@ -117,15 +119,10 @@ export function SiteHeader({ visitor, menuOpen, onMenuOpenChange, onLogout, logg
           )}
           {member && (
             <>
-              <AccountMenu
-                user={member.user}
-                myTrailsHref={member.canPublish ? paths.myTrails : undefined}
-                adminHref={member.isAdmin ? paths.admin : undefined}
-                onLogout={onLogout}
-                loggingOut={loggingOut}
-              />
-              {/* Not on the form itself, where the same words send the trail. */}
-              {member.canPublish && pathname !== paths.trailNew && (
+              <NotificationBell key={member.user.id} user={member.user} />
+              <AccountMenu user={member.user} onLogout={onLogout} loggingOut={loggingOut} />
+              {/* Not on the form itself, where the same words send the trail, nor in administration. */}
+              {member.canPublish && pathname !== paths.trailNew && !inAdmin(pathname) && (
                 <div className="hidden md:block">
                   <ButtonLinkTo to={paths.trailNew} variant="primary" className="ml-2">
                     Objavi stazu
@@ -152,9 +149,14 @@ export function SiteHeader({ visitor, menuOpen, onMenuOpenChange, onLogout, logg
         <div id="mobilni-meni" className="fixed inset-x-0 top-16 bottom-0 overflow-y-auto overscroll-contain bg-paper md:top-[76px] lg:hidden">
           <nav aria-label="Meni" className="wrap flex flex-col py-6">
             <ul className="flex flex-col">
-              {mainNav.map((item) => (
+              {links.map((item) => (
                 <li key={item.href} className="border-b border-line">
-                  <Link to={item.href} onClick={close} className="display flex min-h-16 items-center text-[34px] text-forest">
+                  <Link
+                    to={item.href}
+                    onClick={close}
+                    aria-current={isCurrent(item.href, pathname) ? 'page' : undefined}
+                    className="display flex min-h-16 items-center text-[34px] text-forest underline decoration-transparent decoration-2 underline-offset-8 aria-[current=page]:decoration-forest"
+                  >
                     {item.label}
                   </Link>
                 </li>
@@ -172,26 +174,22 @@ export function SiteHeader({ visitor, menuOpen, onMenuOpenChange, onLogout, logg
                     <p className="text-caption text-ink-muted">{roleLabel[member.user.role]}</p>
                   </div>
                 </div>
-                {member.canPublish && (
-                  <Link
-                    to={paths.myTrails}
-                    onClick={close}
-                    className="mt-4 flex min-h-11 items-center gap-2 font-semibold text-forest underline decoration-transparent underline-offset-4 hover:decoration-current"
-                  >
-                    <Mountain aria-hidden className="size-4" />
-                    Moje staze
-                  </Link>
-                )}
-                {member.isAdmin && (
-                  <Link
-                    to={paths.admin}
-                    onClick={close}
-                    className="flex min-h-11 items-center gap-2 font-semibold text-forest underline decoration-transparent underline-offset-4 hover:decoration-current"
-                  >
-                    <ShieldCheck aria-hidden className="size-4" />
-                    Administracija
-                  </Link>
-                )}
+                <ul className="mt-4 grid grid-cols-2 gap-x-4">
+                  {/* What the large links above already have is not repeated. */}
+                  {accountLinks(member.user).filter(({ to }) => !links.some((l) => l.href === to)).map(({ to, label, icon: Icon }) => (
+                    <li key={to}>
+                      <Link
+                        to={to}
+                        onClick={close}
+                        aria-current={pathname === to ? 'page' : undefined}
+                        className="flex min-h-12 items-center gap-2.5 font-semibold text-forest underline decoration-transparent underline-offset-4 hover:decoration-current aria-[current=page]:decoration-current"
+                      >
+                        <Icon aria-hidden className="size-4 shrink-0" />
+                        {label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
                 {member.canPublish && (
                   <ButtonLinkTo to={paths.trailNew} variant="primary" className="mt-6 w-full" onClick={close}>
                     Objavi stazu

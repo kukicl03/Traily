@@ -1,5 +1,5 @@
 // Route paths (IMPLEMENTATION_PLAN.md §4) in one place, so links never hand-build URLs.
-// Phase 1 registers only `/` and the 404; each later phase registers its own pages.
+// The pages themselves are registered in `router.tsx`.
 export const paths = {
   home: '/',
   trails: '/staze',
@@ -14,8 +14,10 @@ export const paths = {
   journal: '/dnevnik',
   favorites: '/omiljene',
   followed: '/pracene',
+  becomeAuthor: '/postani-autor',
   notifications: '/obavestenja',
   admin: '/admin',
   adminUsers: '/admin/korisnici',
   adminRoleRequests: '/admin/zahtevi',
+  adminReports: '/admin/izvestaji',
 } as const

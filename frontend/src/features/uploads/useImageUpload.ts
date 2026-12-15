@@ -60,6 +60,9 @@ export function useImageUpload(onUploaded: (url: string) => void) {
       if (isNotImplemented(error)) setState({ status: 'unavailable' })
       else if (isApiError(error) && error.code === 'VALIDATION_ERROR')
         setState({ status: 'failed', message: 'Server nije prihvatio ovu fotografiju. Izaberite JPG, PNG ili WebP do 5 MB.' })
+      // The photo storage is down or not set up; the rest of the form can be sent without it.
+      else if (isApiError(error) && error.code === 'SERVICE_UNAVAILABLE')
+        setState({ status: 'failed', message: 'Čuvanje fotografija trenutno nije dostupno. Ostatak možete sačuvati i bez nje.', file })
       else setState({ status: 'failed', message: errorMessage(error), file })
     }
     stop()
