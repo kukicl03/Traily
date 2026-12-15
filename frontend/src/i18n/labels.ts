@@ -1,5 +1,17 @@
 // Serbian UI labels for API enum values (docs/API.md section 9). The only place they live.
-import type { Difficulty, Season, StartTime, TrailTags, TrailType, TransitWeather } from '../types/api'
+import type {
+  Difficulty,
+  Gender,
+  NotificationType,
+  Role,
+  RoleRequestStatus,
+  Season,
+  StartTime,
+  StormKind,
+  TrailTags,
+  TrailType,
+  TransitWeather,
+} from '../types/api'
 
 export const difficultyLabel: Record<Difficulty, string> = {
   easy: 'Laka',
@@ -60,4 +72,34 @@ export function weatherCodeLabel(code: number): string {
   if (code === 85 || code === 86) return 'Snežni pljuskovi'
   if (code >= 95) return 'Grmljavina'
   return 'Promenljivo'
+}
+
+export const roleLabel: Record<Role, string> = {
+  hiker: 'Planinar',
+  author: 'Autor',
+  admin: 'Administrator',
+}
+
+export const genderLabel: Record<Gender, string> = {
+  male: 'Muški',
+  female: 'Ženski',
+  other: 'Drugo',
+}
+
+export const notificationTypeLabel: Record<NotificationType, string> = {
+  new_transit: 'Novi prelazak',
+  storm_warning: 'Upozorenje o nevremenu',
+  role_decision: 'Odluka o ulozi',
+}
+
+export const stormKindLabel: Record<StormKind, string> = {
+  thunderstorm: 'Grmljavina',
+  strong_wind: 'Jak vetar',
+  heavy_precipitation: 'Obilne padavine',
+}
+
+export const roleRequestStatusLabel: Record<RoleRequestStatus, string> = {
+  pending: 'Na čekanju',
+  approved: 'Odobren',
+  rejected: 'Odbijen',
 }

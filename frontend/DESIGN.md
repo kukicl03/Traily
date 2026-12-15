@@ -231,6 +231,20 @@ copying it.
 | `AltitudeRuler` | `trail/AltitudeRuler.tsx` | altitude scale, `paper` / `forest` tone |
 | `TopoSurface` | `trail/TopoSurface.tsx` | no-photo surface |
 | `WeatherPanel` | `weather/WeatherPanel.tsx` | summit weather |
+| `TextAreaField` | `ui/Field.tsx` | multi-line text, same shell as `TextField` |
+| `Dialog`, `ConfirmDialog` | `ui/Dialog.tsx` | native `<dialog>` modal: Paper, hairline, `rounded-ui`, `shadow-float`, Ink/40 backdrop; Fraunces `text-h3` title; actions right-aligned (stacked on phones); confirm focuses "Odustani" first |
+| `Pagination` | `ui/Pagination.tsx` | pill page buttons, current page solid Forest; phones show arrows + "Strana X od Y" |
+| `StatePanel`, `EmptyState`, `ErrorState`, `NotAvailable` | `feedback/*` | the states of section 11: hairline above, Fraunces `text-h3`, one sentence, one action |
+| `Skeleton`, `SkeletonText`, `LoadingRegion`, `TrailRowsSkeleton` | `feedback/Skeleton.tsx` | Stone pulse blocks; the region carries `aria-busy` and the spoken status |
+| `SuccessStatus`, `FormAlert` | `feedback/SuccessStatus.tsx` | inline success (`success-bg`) and form-level error (`danger` hairline on white) |
+| `QueryState` | `feedback/QueryState.tsx` | maps a query to loading / error / 501 / empty / success |
+| `PageMessage` | `feedback/PageMessage.tsx` | whole-page message (404, route error) with one h1 and one action |
+| `AppToaster` | `app/AppToaster.tsx` | Sonner, unstyled + tokens: Paper toast, hairline, `shadow-float`; real-time events only |
+| `PasswordField` | `ui/Field.tsx` | `TextField` shell with a 44 px show/hide toggle inside the right edge (`aria-pressed`, "Prikaži lozinku" / "Sakrij lozinku", `Eye` / `EyeOff`) |
+| `AccountMenu` | `layout/AccountMenu.tsx` | header disclosure (≥ 768): avatar + first name, panel Paper / hairline / `shadow-float` with name, email, role, "Administracija" (admins), "Odjavi se" |
+| `AuthSplit` | `features/auth/AuthSplit.tsx` | auth page layout of section 12: form column max 440 px, photo 4:5 `rounded-tag` from 1024 (sticky on registration), no overlay or caption |
+| `NoticeBand` | `features/auth/NoticeBand.tsx` | `warning-bg` band with a `warning` icon and bold title (lockout, expired session); a `status` region |
+| `ButtonLinkTo` | `ui/Button.tsx` | `ButtonLink` styles on a router `Link` (in-app navigation) |
 
 ### Navigation
 
@@ -238,12 +252,20 @@ copying it.
   scrolled.
   - Left: logo, then text links in `text-small`, `ink-muted`.
   - The current page is Forest and bold with a 2 px underline offset 10 px (`aria-current="page"`).
-  - Right: search, bell, avatar with first name (≥ 1440), and the primary pill "Objavi stazu"
-    (≥ 768).
-  - Unread badge: Lime, Forest text, Paper ring.
-- **Below 1024:** a menu button opens a full-screen Paper menu with Fraunces 34 px links.
-- **Phones (< 768):** a bottom tab bar with four items (Staze, Pretraga, Obaveštenja, Profil). The
-  active item is Forest and bold, with a 3 px Forest bar at the top.
+  - Right, by session (phase 2):
+    - guest: search, secondary "Prijava" and primary "Registracija" (≥ 768);
+    - member: search, `AccountMenu`, and the primary pill "Objavi stazu" only for authors and
+      admins (≥ 768);
+    - while the session is being checked: search only (no flash of guest buttons).
+  - The bell and its unread badge (Lime, Forest text, Paper ring) return with notifications
+    (phase 7); they are not shown before they work.
+- **Below 1024:** a menu button opens a full-screen Paper menu with Fraunces 34 px links, then
+  the account block (member: avatar, name, role, "Objavi stazu" if allowed, "Odjavi se"; guest:
+  "Registracija" primary and "Prijava" secondary). Tab cycles inside it; Esc closes it.
+- **Phones (< 768):** a bottom tab bar. Guests: Staze, Pretraga, Prijava, Registracija. Members:
+  Staze, Pretraga, Nalog (opens the full-screen menu). Target set once the pages exist: Staze,
+  Pretraga, Obaveštenja, Profil. The active item is Forest and bold, with a 3 px Forest bar at
+  the top.
 - **Footer:** an Ink ground with the Paper logo, link columns headed in Lime, and one credits line.
 - **Admin:** keeps the same header and adds a left side menu inside its section (Paper links; the
   active one in Forest with a 2 px left rule). There is no separate admin theme.

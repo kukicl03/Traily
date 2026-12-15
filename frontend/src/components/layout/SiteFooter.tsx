@@ -1,3 +1,5 @@
+import { Link } from 'react-router'
+import { paths } from '../../app/paths'
 import { Logo } from '../ui/Logo'
 
 interface Credit {
@@ -10,28 +12,27 @@ const columns = [
   {
     title: 'Istraži',
     links: [
-      { href: '#staze', label: 'Sve staze' },
-      { href: '#popularne', label: 'Popularne staze' },
-      { href: '#autori', label: 'Autori staza' },
+      { href: '/#staze', label: 'Sve staze' },
+      { href: '/#popularne', label: 'Popularne staze' },
     ],
   },
   {
     title: 'Za planinare',
     links: [
-      { href: '#prelasci', label: 'Dnevnik prelazaka' },
-      { href: '#omiljene', label: 'Omiljene staze' },
-      { href: '#autor-zahtev', label: 'Postanite autor' },
+      { href: '/#prelasci', label: 'Dnevnik prelazaka' },
     ],
   },
   {
     title: 'Nalog',
     links: [
-      { href: '#prijava', label: 'Prijava' },
-      { href: '#registracija', label: 'Registracija' },
-      { href: '#profil', label: 'Podešavanja profila' },
+      { href: paths.login, label: 'Prijava' },
+      { href: paths.register, label: 'Registracija' },
     ],
   },
 ]
+
+const footerLink =
+  'inline-flex min-h-11 items-center text-paper underline decoration-transparent underline-offset-4 transition-colors hover:decoration-current'
 
 export function SiteFooter({ credits }: { credits: Credit[] }) {
   return (
@@ -51,12 +52,15 @@ export function SiteFooter({ credits }: { credits: Credit[] }) {
             <ul className="mt-3 flex flex-col">
               {col.links.map((l) => (
                 <li key={l.href}>
-                  <a
-                    href={l.href}
-                    className="inline-flex min-h-11 items-center text-paper underline decoration-transparent underline-offset-4 transition-colors hover:decoration-current"
-                  >
-                    {l.label}
-                  </a>
+                  {l.href.startsWith('/#') ? (
+                    <a href={l.href} className={footerLink}>
+                      {l.label}
+                    </a>
+                  ) : (
+                    <Link to={l.href} className={footerLink}>
+                      {l.label}
+                    </Link>
+                  )}
                 </li>
               ))}
             </ul>
