@@ -17,7 +17,7 @@ def list_comments(trail_id):
 @jwt_required()
 def create_comment(trail_id):
     """Body: {title, text, image_url?}. Response: 201 Comment.
-    Emails the trail's author in a separate process (workers/email_worker.py): still to do.
+    Queues email to the trail's author when another user comments.
     """
     return comment_service.create_comment(trail_id, current_user, request.get_json(silent=True)), 201
 

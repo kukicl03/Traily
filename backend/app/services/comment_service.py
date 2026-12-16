@@ -4,11 +4,10 @@ Rules enforced here:
 - `title` (max 150) and `text` are required, `image_url` is optional;
 - only the comment's own author may delete it (403 otherwise).
 
-Still to do: email the trail's author about a new comment (who, which trail, the text) in a
-separate process, through Luka's email worker, once it exists. Not for comments the author
-leaves on their own trail.
+The email worker notifies the trail's author when another user comments.
 """
 from app.extensions import db
+from app.repositories import email_repository
 from app.repositories.trail_social_repository import TrailSocialRepository
 from app.services.trail_service import trail_service as default_trail_service
 from app.utils.errors import forbidden, not_found
@@ -45,8 +44,9 @@ class CommentService:
         trail = self.trails.get_trail_or_404(trail_id)
         fields = self._validate(data)
         comment = self.social.add_comment({**fields, "trail_id": trail.id, "user_id": user.id})
+        if trail.author_id != user.id:
+            email_repository.enqueue_comment(comment.id)
         db.session.commit()
-        # TODO: queue the email to trail.author (if trail.author_id != user.id) via email_worker.
         return comment.to_dict()
 
     def delete_comment(self, comment_id, user):

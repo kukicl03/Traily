@@ -7,7 +7,7 @@ from redis.exceptions import RedisError
 from app.extensions import db
 from app.models.base import utcnow
 from app.models.enums import NotificationType, Role, RoleRequestStatus
-from app.repositories import user_repository
+from app.repositories import email_repository, user_repository
 from app.services.notification_service import notification_service
 from app.sockets.emit import emit_to_admins
 from app.utils.errors import conflict, forbidden, not_found
@@ -85,7 +85,7 @@ def _decide(request_id, admin_id, status, reason=None):
         [role_request.user_id], NotificationType.ROLE_DECISION, "Odluka o ulozi autora", message,
         data={"status": status.value, "rejection_reason": reason},
     )
-    user_repository.enqueue_role_decision_email(request_id)
+    email_repository.enqueue_role_decision(request_id)
     db.session.commit()
 
     notification_service.emit(notifications)

@@ -1,4 +1,4 @@
-"""Send queued role decision emails in a separate process."""
+"""Send queued emails for role decisions and new comments in a separate process."""
 
 import logging
 import time
@@ -6,11 +6,14 @@ from datetime import timedelta
 from smtplib import SMTPException
 
 from flask import Flask
+from sqlalchemy import inspect
 
 from app.config import Config
 from app.extensions import db
 from app.models.base import utcnow
-from app.repositories import user_repository
+from app.models.email import CommentEmail
+from app.models.user import RoleDecisionEmail
+from app.repositories import email_repository
 from app.services import email_service
 
 logger = logging.getLogger(__name__)
@@ -19,19 +22,28 @@ RETRY_DELAY = timedelta(minutes=1)
 
 
 def process_one():
+    return _process_one(RoleDecisionEmail, lambda job: email_service.send_role_decision(job.role_request))
+
+
+def process_one_comment():
+    return _process_one(CommentEmail, lambda job: email_service.send_comment(job.comment))
+
+
+def _process_one(job_model, deliver):
     """Lock one due job until delivery succeeds or its retry time is saved."""
-    job = user_repository.next_role_decision_email()
+    job = email_repository.next_due(job_model)
     if job is None:
         return False
 
     try:
-        email_service.send_role_decision(job.role_request)
+        deliver(job)
     except (OSError, SMTPException) as exc:
         job.next_attempt_at = utcnow() + RETRY_DELAY
-        logger.warning("SMTP failed for role request %s (%s), will retry", job.request_id,
+        job_id, = inspect(job).identity
+        logger.warning("SMTP failed for %s job %s (%s), will retry", job_model.__tablename__, job_id,
                        type(exc).__name__)
     else:
-        user_repository.complete_role_decision_email(job)
+        email_repository.complete(job)
     db.session.commit()
     return True
 
@@ -46,8 +58,9 @@ def main():
 
     while True:
         with app.app_context():
-            processed = process_one()
-        if not processed:
+            role_processed = process_one()
+            comment_processed = process_one_comment()
+        if not (role_processed or comment_processed):
             time.sleep(POLL_INTERVAL_SECONDS)
 
 

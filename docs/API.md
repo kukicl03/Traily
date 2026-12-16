@@ -274,7 +274,7 @@ Frontend flow for the report: POST, then GET the status every 1–2 s until it i
 | DELETE | `/trails/{id}/favorite` | logged in | → `204` |
 | GET | `/users/me/favorites` | logged in | → paginated `TrailListItem[]` |
 | GET | `/trails/{id}/comments` | anyone | → paginated `Comment[]` (newest first) |
-| POST | `/trails/{id}/comments` | logged in | `{title, text, image_url?}` → `201 Comment` (+ email to the trail's author) |
+| POST | `/trails/{id}/comments` | logged in | `{title, text, image_url?}` → `201 Comment` (+ queued email to the trail's author when someone else comments) |
 | DELETE | `/comments/{id}` | comment's author | → `204` |
 | GET | `/authors/top?limit=5` | anyone | → `[{author: UserSummary, average_rating, trails_count}]` (Redis cache) |
 | GET | `/authors/{id}` | anyone | → AuthorProfile (below) |

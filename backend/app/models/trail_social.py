@@ -44,6 +44,7 @@ class Comment(TimestampMixin, db.Model):
     image_url = db.Column(db.String(500), nullable=True)
 
     user = db.relationship("User")
+    trail = db.relationship("Trail")
 
     def to_dict(self):
         return {
