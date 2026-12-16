@@ -8,7 +8,7 @@ from sqlalchemy.orm import joinedload
 
 from app.extensions import db
 from app.models.enums import RoleRequestStatus
-from app.models.user import RoleDecisionEmail, RoleRequest, User
+from app.models.user import RoleRequest, User
 
 
 def by_email(email):
@@ -105,19 +105,3 @@ def role_request_for_decision(request_id):
     if applicant_id is None:
         return None
     return db.session.get(RoleRequest, request_id, populate_existing=True)
-
-
-def enqueue_role_decision_email(request_id):
-    db.session.add(RoleDecisionEmail(request_id=request_id))
-
-
-def next_role_decision_email():
-    return db.session.scalar(
-        db.select(RoleDecisionEmail).where(RoleDecisionEmail.next_attempt_at <= db.func.now())
-        .order_by(RoleDecisionEmail.next_attempt_at, RoleDecisionEmail.request_id)
-        .limit(1).with_for_update(skip_locked=True)
-    )
-
-
-def complete_role_decision_email(job):
-    db.session.delete(job)

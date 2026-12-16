@@ -21,6 +21,7 @@ erDiagram
     trails ||--o{ favorites : ""
     users ||--o{ comments : "writes"
     trails ||--o{ comments : ""
+    comments ||--o| comment_emails : "queues"
     users ||--o{ transits : "logs"
     trails ||--o{ transits : ""
     users ||--o{ trail_follows : "follows"
@@ -85,6 +86,17 @@ the job after delivery or reschedules it following an SMTP failure.
 | request_id | PK, FK → role_requests.id | no | CASCADE, one pending email per decision |
 | next_attempt_at | TIMESTAMPTZ | no | defaults to now, set to the next retry time on failure |
 | created_at | TIMESTAMPTZ | no | time the decision was queued |
+
+### 🟦 `comment_emails`
+
+Pending SMTP jobs written with new comments on another user's trail. A comment deleted
+before delivery removes its pending job through the foreign key.
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| comment_id | PK, FK → comments.id | no | CASCADE, one pending email per comment |
+| next_attempt_at | TIMESTAMPTZ | no | defaults to now, set to the next retry time on failure |
+| created_at | TIMESTAMPTZ | no | time the comment notification was queued |
 
 ### 🟩 `mountain_ranges`
 A separate table (not free text), so the "most visited mountain range" report groups correctly. Filled by the seed.

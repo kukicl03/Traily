@@ -73,7 +73,7 @@ Run each implemented worker as a separate process from `backend/`:
 | Email | `python -m app.workers.email_worker` | Luka |
 | PDF report | `python -m app.workers.report_worker` | Marko |
 
-For role decision emails, run `flask db upgrade`, configure `MAIL_SERVER`, `MAIL_PORT`,
+For role decision and trail comment emails, run `flask db upgrade`, configure `MAIL_SERVER`, `MAIL_PORT`,
 `MAIL_FROM` and the applicable `MAIL_USE_TLS`, `MAIL_USERNAME` and `MAIL_PASSWORD` settings,
 then start the email worker. Pending jobs are stored in PostgreSQL. Temporary SMTP failures
 are retried after one minute. If the worker stops after SMTP accepts a message but before
